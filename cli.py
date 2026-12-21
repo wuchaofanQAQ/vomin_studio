@@ -31,16 +31,20 @@ def resolve_init_path(workspace: str | None, drama_name: str) -> str:
 
 def write_system_config(feishu, tables: dict, ws_root: str, drama_name: str):
     """初始化后把项目级引导配置写入飞书「系统设置」表。"""
+    from vomin.video_models import CONFIG_KEY, DEFAULT_VIDEO_MODEL, choices_line
+
     table_id = (tables or {}).get("系统设置", "")
     items = [
         ("项目路径", os.path.abspath(ws_root),
          "当前剧本项目 workspace 的本地绝对路径；切换目录或电脑后运行 set-path 更新"),
         ("剧名", drama_name, "剧本名称；workspace 根目录下一个剧本一个文件夹"),
         ("创建时间", datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "项目初始化时间"),
+        (CONFIG_KEY, DEFAULT_VIDEO_MODEL,
+         f"视频生成模型档位（二选一枚举）：{choices_line()}；分镜分段按所选档位的单段最长时长控制"),
     ]
     for key, value, desc in items:
         feishu.upsert_config_value(key, value, description=desc, table_id=table_id)
-    print("  系统设置已写入: 项目路径 / 剧名 / 创建时间")
+    print("  系统设置已写入: 项目路径 / 剧名 / 创建时间 / 视频生成模型")
 
 
 def resolve_workspace(target: str):
@@ -113,6 +117,96 @@ def cmd_set_path(args):
         print(f"写入飞书失败: {e}")
         sys.exit(1)
     print(f"已将项目路径写入飞书「系统设置」: {ws.root}")
+
+
+def cmd_config(args):
+    """读取/写入飞书「系统设置」；「视频生成模型」为二选一枚举（2.5 / 2.0 fast）。"""
+    import json as _json
+    from vomin.video_models import (
+        CONFIG_KEY, VIDEO_MODEL_PRESETS, choices_line, normalize_video_model,
+        resolve_video_model,
+    )
+
+    ws = resolve_workspace(args.workspace)
+    table_id = ws.config.get("feishu", {}).get("tables", {}).get("系统设置", "")
+
+    # --- 写入：只接受两个枚举值 ---
+    if args.set_model is not None:
+        if not ws.feishu:
+            print("未配置飞书（缺少 app_token 或 FEISHU_APP_ID/SECRET 凭据），无法写入系统设置")
+            sys.exit(1)
+        slug = normalize_video_model(args.set_model)
+        if not slug:
+            print(f"「{CONFIG_KEY}」只接受两种枚举值：{choices_line()}")
+            print(f"收到: {args.set_model!r}")
+            sys.exit(1)
+        preset = VIDEO_MODEL_PRESETS[slug]
+        try:
+            ws.feishu.upsert_config_value(
+                CONFIG_KEY, slug,
+                description=("视频生成模型档位（二选一枚举）："
+                             f"{choices_line()}；分镜分段按所选档位的单段最长时长控制"),
+                table_id=table_id,
+            )
+            got = ws.feishu.get_config_value(CONFIG_KEY, table_id=table_id)
+        except Exception as e:
+            print(f"写入飞书「系统设置」失败: {e}")
+            sys.exit(1)
+        if normalize_video_model(got) != slug:
+            print(f"回读不一致: 线上是 {got!r}，期望 {slug}")
+            sys.exit(1)
+        print(f"「{CONFIG_KEY}」已写入飞书系统设置并回读一致: {slug}"
+              f"（{preset['label']} · 单段最长 {preset['max_seconds']} 秒）")
+        return
+
+    # --- 读取：飞书优先，不可用时退回 workspace.yaml ---
+    cfg, source = {}, "飞书系统设置"
+    if ws.feishu:
+        try:
+            cfg = {x["key"]: x["value"] for x in ws.feishu.get_all_config(table_id=table_id)}
+        except Exception as e:
+            print(f"读取飞书「系统设置」失败: {e}", file=sys.stderr)
+    if not cfg:
+        source = "workspace.yaml（飞书系统设置不可用，本地兜底）"
+        cfg = {
+            "项目路径": ws.root,
+            "剧名": ws.config.get("drama_name", ""),
+            CONFIG_KEY: (ws.config.get("ark", {}) or {}).get("video_model", ""),
+        }
+
+    raw = cfg.get(CONFIG_KEY, "")
+    model_source = source
+    if not raw:
+        raw = (ws.config.get("ark", {}) or {}).get("video_model", "")
+        model_source = "workspace.yaml ark.video_model（系统设置里还没写「视频生成模型」）"
+    slug = resolve_video_model(raw)
+    preset = VIDEO_MODEL_PRESETS[slug]
+    if args.json:
+        print(_json.dumps({
+            "source": source,
+            "model_source": model_source,
+            CONFIG_KEY: slug,
+            "raw": raw,
+            "label": preset["label"],
+            "model_id": preset["model"],
+            "max_segment_seconds": preset["max_seconds"],
+            "config": cfg,
+        }, ensure_ascii=False, indent=2))
+        return
+
+    print(f"=== 系统设置（{source}）===")
+    print(f"{CONFIG_KEY}: {slug}  （{preset['label']} · 单段最长 {preset['max_seconds']} 秒）")
+    print(f"  档位来源: {model_source}")
+    print(f"  Ark model: {preset['model']}")
+    print(f"  → 分镜单段上限: {preset['max_seconds']} 秒（段头结束时码不得超过它）")
+    if raw and normalize_video_model(raw) is None:
+        print(f"  ⚠ 配置值 {raw!r} 不在枚举内，已按默认档位 {slug} 处理")
+    print(f"  可选值: {choices_line()}")
+    others = [k for k in cfg if k != CONFIG_KEY]
+    if others:
+        print()
+        for k in others:
+            print(f"{k}: {cfg[k]}")
 
 
 def cmd_init(args):
@@ -432,6 +526,81 @@ def _shot_duration(shot, default):
     return default
 
 
+def _timeline_span(shot) -> float | None:
+    """解析分镜 timeline 的真实秒数（00:00-00:20 / [0s-20s]）；解析不出返回 None。
+
+    与 _shot_duration 的区别：这里不按 30 秒封顶，用来检查是否超模型上限。
+    """
+    tl = shot.get("timeline") or ""
+    m = _TIMELINE_RE.match(tl)
+    if m:
+        span = (int(m[3]) * 60 + int(m[4])) - (int(m[1]) * 60 + int(m[2]))
+        return span if span > 0 else None
+    m = _TIMELINE_S_RE.match(tl)
+    if m:
+        span = float(m[2]) - float(m[1])
+        return span if span > 0 else None
+    return None
+
+
+def _video_model_cfg(ws) -> dict:
+    """本次出片要用的视频模型档位：飞书「系统设置」> workspace.yaml。
+
+    返回 {"slug", "label", "model", "max_seconds", "source"}；结果缓存在 ws 上。
+    """
+    cached = getattr(ws, "_video_model_cfg_cache", None)
+    if cached:
+        return cached
+
+    from vomin.video_models import (
+        CONFIG_KEY, VIDEO_MODEL_PRESETS, choices_line, normalize_video_model,
+        resolve_video_model,
+    )
+
+    raw, source = "", "workspace.yaml ark.video_model"
+    if ws.feishu:
+        table_id = ws.config.get("feishu", {}).get("tables", {}).get("系统设置", "")
+        try:
+            raw = ws.feishu.get_config_value(CONFIG_KEY, table_id=table_id)
+            source = "飞书系统设置"
+        except Exception as e:
+            print(f"  读取系统设置「{CONFIG_KEY}」失败，退回 workspace.yaml: {e}")
+    if not raw:
+        raw = (ws.config.get("ark", {}) or {}).get("video_model", "")
+
+    slug = resolve_video_model(raw)
+    if raw and normalize_video_model(raw) is None:
+        print(f"  警告: 视频生成模型「{raw}」不是枚举值（{choices_line()}），按 {slug} 处理")
+    preset = VIDEO_MODEL_PRESETS[slug]
+    cfg = {
+        "slug": slug,
+        "label": preset["label"],
+        "model": preset["model"],
+        "max_seconds": preset["max_seconds"],
+        "source": source,
+    }
+    ws._video_model_cfg_cache = cfg
+    return cfg
+
+
+def _guard_segment_length(shots, video_cfg: dict):
+    """超过所选档位单段上限的分镜直接拦下，不进入付费生成。"""
+    max_sec = video_cfg["max_seconds"]
+    over = []
+    for s in shots:
+        span = _timeline_span(s)
+        if span is not None and span > max_sec:
+            over.append((s.get("shot_id") or s.get("title") or "?", span))
+    if not over:
+        return
+    print(f"✗ 有 {len(over)} 段超过 {video_cfg['label']} 的单段上限 {max_sec} 秒，已阻止生成视频：")
+    for sid, span in over:
+        print(f"  - {sid}: {span:g} 秒（上限 {max_sec} 秒）")
+    print(f"请先按「{video_cfg['slug']}」的 {max_sec} 秒上限重新分段"
+          f"（见 drama-director-design 第 19 节），再生成。")
+    sys.exit(1)
+
+
 _PROMPT_DLG_RE = re.compile(r"^【对白\s*[\d:.]+\s*-\s*[\d:.]+\s*s?】(.+)$")
 
 
@@ -463,12 +632,22 @@ def _dialogue_lines(shot, fallback_speaker):
     return lines
 
 
-def _generate_shot(ws, shot, shots_list, *, tts_only=False):
+def _generate_shot(ws, shot, shots_list, *, tts_only=False, video_cfg: dict | None = None):
     """生成单个分镜的配音和/或视频。"""
     import base64 as b64
     from vomin.tts.doubao import DoubaoTTS
 
     cfg = ws.config
+    video_cfg = video_cfg or _video_model_cfg(ws)
+
+    # 超档位上限的段先拦下（在配音/出片之前，避免白花钱）
+    if not tts_only:
+        span = _timeline_span(shot)
+        if span is not None and span > video_cfg["max_seconds"]:
+            print(f"  跳过: 本段 {span:g} 秒超过 {video_cfg['label']} 单段上限 "
+                  f"{video_cfg['max_seconds']} 秒，需先重新分段")
+            return
+
     char_map = {x["name"]: x for x in ws.load_assets_lib() if x.get("kind") == "角色"}
     ep = shot["episode"]
     shot_id = shot["shot_id"]
@@ -592,9 +771,13 @@ def _generate_shot(ws, shot, shots_list, *, tts_only=False):
         try:
             ark = ArkClient()
             video_client = VideoClient(ark)
-            # 模型优先级：分镜行「模型」字段 > 配置 video_model；fast 模型只在显式 allow_fast_model 且无配音参考时启用
-            video_model = shot.get("model") or ark_cfg.get("video_model", "doubao-seedance-2-5-260628")
-            if (not shot.get("model")) and (not has_audio_ref) and ark_cfg.get("allow_fast_model"):
+            # 模型优先级：分镜行「模型」字段 > 系统设置「视频生成模型」> 配置 video_model；
+            # 系统设置已明确档位时不再自动降级 fast，避免长段被静默换模型
+            from_settings = (video_cfg or {}).get("model", "")
+            video_model = (shot.get("model") or from_settings
+                           or ark_cfg.get("video_model", "doubao-seedance-2-5-260628"))
+            if ((not shot.get("model")) and (not from_settings)
+                    and (not has_audio_ref) and ark_cfg.get("allow_fast_model")):
                 video_model = ark_cfg.get("video_model_fast", video_model)
 
             task = video_client.create_and_download(
@@ -663,6 +846,7 @@ def cmd_preflight(args):
 def cmd_generate(args):
     from vomin.workspace import Workspace
     ws = resolve_workspace(args.workspace)
+    video_cfg = None  # 懒加载：只有出分镜视频时才读系统设置档位
 
     if args.target:
         parts = args.target.split(":", 1)
@@ -695,8 +879,10 @@ def cmd_generate(args):
                     for p in problems:
                         print(f"  - {p}")
                     sys.exit(1)
+                video_cfg = video_cfg or _video_model_cfg(ws)
+                _guard_segment_length([shot], video_cfg)
             print(f"=== 生成分镜: {target_id} ===")
-            _generate_shot(ws, shot, shots, tts_only=args.tts_only)
+            _generate_shot(ws, shot, shots, tts_only=args.tts_only, video_cfg=video_cfg)
 
         elif kind == "生图工作台":
             tasks = ws.load_workbench()
@@ -734,9 +920,11 @@ def cmd_generate(args):
                 for p in problems:
                     print(f"  - {p}")
                 sys.exit(1)
+            video_cfg = video_cfg or _video_model_cfg(ws)
+            _guard_segment_length(pending, video_cfg)
         for shot in pending:
             print(f"\n=== {shot['shot_id']} ===")
-            _generate_shot(ws, shot, shots, tts_only=args.tts_only)
+            _generate_shot(ws, shot, shots, tts_only=args.tts_only, video_cfg=video_cfg)
 
     print("\n生成完成。")
 
@@ -952,6 +1140,7 @@ def cmd_write(args):
             "剧本设定": "push_settings", "剧本分镜表": "push_storyboard",
             "剧本表": "push_episodes", "资产库": "push_assets_lib",
             "小说表": "push_novels", "生图工作台": "push_workbench",
+            "素材库": "push_assets",
         }
         push_method = push_methods.get(table)
         if push_method:
@@ -1161,6 +1350,13 @@ def main():
     p_setpath = sub.add_parser("set-path", help="把当前本地 workspace 路径写回飞书系统设置")
     p_setpath.add_argument("workspace", help="workspace 本地目录路径")
 
+    p_cfg = sub.add_parser("config", help="读取/写入飞书系统设置（视频生成模型二选一）")
+    p_cfg.add_argument("workspace", help="workspace 目录路径或飞书 URL")
+    p_cfg.add_argument("--json", action="store_true", help="以 JSON 输出（含单段最长秒数），便于技能解析")
+    p_cfg.add_argument("--set-model", default=None, metavar="档位",
+                       help="写入视频生成模型：seedance-2.5（单段最长 30 秒）/ "
+                            "seedance-2.0-fast（单段最长 15 秒）")
+
     p_read = sub.add_parser("read", help="读取指定表数据并输出 JSON")
     p_read.add_argument("workspace", help="workspace 目录路径")
     p_read.add_argument("--table", required=True, help="表名（资产库/剧本设定/剧本分镜表/剧本表/生图工作台/素材库）")
@@ -1182,7 +1378,8 @@ def main():
      "workbench": cmd_workbench,
      "push": cmd_push, "pull": cmd_pull, "expand": cmd_expand,
      "write": cmd_write, "read": cmd_read,
-     "set-path": cmd_set_path, "migrate-schema": cmd_migrate_schema}[args.command](args)
+     "set-path": cmd_set_path, "config": cmd_config,
+     "migrate-schema": cmd_migrate_schema}[args.command](args)
 
 
 if __name__ == "__main__":

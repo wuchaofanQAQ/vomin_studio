@@ -54,7 +54,7 @@
 ```
 A1: 上传小说章节/剧本 → drama-initializer 产出草案（剧本设定 + 资产库/角色档案）
     → [确认点1] 用户确认（清单含项目路径：默认 项目根/workspace/剧名，或用户指定）
-    → 模式B：init 建表（模式A已绑定）；init 自动写系统设置（项目路径/剧名/创建时间）
+    → 模式B：init 建表（模式A已绑定）；init 自动写系统设置（项目路径/剧名/创建时间/视频生成模型）
     → write 剧本设定 / 资产库 / 角色档案
 A2: ② drama-asset-generation 产出角色提示词草案（可选）
     → （确认）write 资产库(gen_prompt) → generate --target 资产库:X → [确认点2·飞书]

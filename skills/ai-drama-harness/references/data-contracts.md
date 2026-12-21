@@ -8,13 +8,14 @@ harness 负责把上游 skill 的输出**在用户确认后**写入飞书、供�
 
 ## 0. 系统设置表（CLI 自动维护，技能不写）
 
-「系统设置」表是项目级引导配置，由 `init` / `init-from-url` 自动写入，drama-initializer 等技能**不产出、不 write**：
+「系统设置」表是项目级引导配置，由 `init` / `init-from-url` 自动写入，drama-initializer 等技能**不产出、不 write**（`视频生成模型` 用 `python cli.py config --set-model` 改）：
 
 | 配置项 | 配置值 | 说明 |
 |---|---|---|
 | `项目路径` | 本地 workspace 绝对路径，默认 `C:\Users\Heart\PycharmProjects\vomin_studio\workspace\{剧名}` | 凭飞书 URL 定位本地项目；迁移后用 `set-path` 更新 |
 | `剧名` | 剧本名称 | 一个剧本一个 workspace 文件夹 |
 | `创建时间` | 初始化时间 | — |
+| `视频生成模型` | 二选一枚举：`seedance-2.5`（默认，单段最长 30 秒）/ `seedance-2.0-fast`（单段最长 15 秒） | 决定分镜分段的单段上限；drama-director-design / drama-segment-generation 用 `python cli.py config <WS> --json` 的 `max_segment_seconds` 分段，`generate` 按同一上限拦截超长段 |
 
 用户未指定路径时，workspace 一律默认落到 `项目根/workspace/{剧名}`；路径属于 init 写入清单，需在确认点 1 向用户列明。
 

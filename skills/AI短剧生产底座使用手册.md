@@ -28,7 +28,7 @@
 
 - 默认推荐路径：`C:\Users\Heart\PycharmProjects\vomin_studio\workspace\{剧名}`，workspace 根目录下并存多个剧本
 - 你也可以指定任意路径；初始化时 harness 会把实际路径列进确认清单
-- 路径会自动写入飞书「系统设置」表（项目路径/剧名/创建时间），之后只给飞书链接也能定位到本地项目
+- 路径会自动写入飞书「系统设置」表（项目路径/剧名/创建时间/视频生成模型），之后只给飞书链接也能定位到本地项目
 
 ### 方式 A — 给飞书链接 + 上传剧本（推荐）
 
@@ -141,6 +141,8 @@ harness 先通读剧本、产出初始化草案给你确认，**确认后才会�
 | `python cli.py init-from-url <URL> [路径] --name 剧名` | 绑定已有飞书表格（路径省略用 workspace\剧名） | 否（仅写系统设置引导项） |
 | `python cli.py init [路径] --name 剧名` | 从零建表+workspace（路径省略用 workspace\剧名），自动写系统设置 | **是** |
 | `python cli.py set-path <路径>` | 迁移目录后更新系统设置中的项目路径 | 否（仅写路径） |
+| `python cli.py config <路径>` | 读系统设置：视频生成模型档位 + 单段最长秒数 | 否 |
+| `python cli.py config <路径> --set-model seedance-2.0-fast` | 切换视频生成模型档位（二选一枚举） | **是** |
 | `python cli.py read <路径> --table 表名` | 读取表数据（JSON） | 否 |
 | `python cli.py read <路径> --table 剧本表 --episode 5 --context 1` | 只读第 4/5/6 集（分镜输入；剧本表不含原文） | 否 |
 | `python cli.py read <路径> --table 小说表 --chapter 1,2` | 只读第 1、2 章原文（按 `对应原小说章节` 精确取） | 否 |
@@ -166,9 +168,13 @@ harness 先通读剧本、产出初始化草案给你确认，**确认后才会�
 > - 跑：`python cli.py workbench <路径>`（或说「生图工作台现在开始工作」）
 > - **续生**：新建一行，提示词里写 `{生图工作台：上一行任务名}` 即可把上一张图当参考图继续改。要续生就**必须填任务名**。
 
-> **视频模型怎么定**：优先级 = 分镜行 `模型` 字段 > `workspace.yaml` 的 `ark.video_model`。
-> - 默认 `doubao-seedance-2-5-260628`，**2.5 才支持长段（最长 30 秒）**
-> - `video_model_fast`（`doubao-seedance-2-0-fast-260128`）只在 `ark.allow_fast_model: true` 且该段没有配音参考时才启用；默认关闭，避免长段被静默降级
+> **视频模型怎么定**：优先级 = 分镜行 `模型` 字段 > 飞书「系统设置」的 `视频生成模型` > `workspace.yaml` 的 `ark.video_model`。
+> - 「系统设置」里 `视频生成模型` 是**二选一枚举**，决定分镜的**单段最长生成时长**，也是分段依据：
+>   - `seedance-2.5`（`doubao-seedance-2-5-260628`，默认）：单段最长 **30 秒**
+>   - `seedance-2.0-fast`（`doubao-seedance-2-0-fast-260128`）：单段最长 **15 秒**
+> - 看当前档位：`python cli.py config <路径>`；切档位：`python cli.py config <路径> --set-model seedance-2.0-fast`（**写入，需确认**）
+> - 档位换了要重新分段：30 秒的稿子到 2.0 fast 下必须拆成 ≤15 秒的段；`generate` 会按同一上限拦下超长段，不会静默截断
+> - `video_model_fast`（`doubao-seedance-2-0-fast-260128`）只在没有系统设置档位、`ark.allow_fast_model: true` 且该段没有配音参考时才作为兜底启用
 > - 成片画幅取 `ark.default_ratio`，本项目应为 `16:9`
 
 ---

@@ -21,7 +21,8 @@ python cli.py init --name "剧名"
 python cli.py init "D:\my_dramas\剧名" --name "剧名"
 ```
 
-- 两个命令完成后都会**自动写入飞书「系统设置」表**：`项目路径`、`剧名`、`创建时间`
+- 两个命令完成后都会**自动写入飞书「系统设置」表**：`项目路径`、`剧名`、`创建时间`、`视频生成模型`
+- 系统设置里的 `视频生成模型` 是二选一枚举：`seedance-2.5`（单段最长 30 秒，默认）/ `seedance-2.0-fast`（单段最长 15 秒）；分镜分段的单段上限按它控制
 - `init-from-url` 不写业务数据（仅绑定 + 拉取 + 写系统设置引导项），用户主动提供链接即可在启动时执行
 - `init` 会新建飞书多维表格，必须在确认点 1 用户确认后执行
 - 剧名含非法路径字符（`\ / : * ? " < > |`）时 CLI 自动替换为 `_`
@@ -70,6 +71,21 @@ python cli.py write <workspace> --table 剧本设定 --data @settings.json
 | 生图工作台 | `name` | 任务名 |
 | 素材库 | `name` | 素材ID |
 
+## 系统设置（🔍 读 / ✏️ 写）
+
+```bash
+# 🔍 只读：列出系统设置，并按「视频生成模型」换算单段上限
+python cli.py config <workspace>
+# 🔍 只读：机读格式（含 max_segment_seconds），技能用它定分段上限
+python cli.py config <workspace> --json
+
+# ✏️ 需确认：切换视频生成模型档位（只接受两个枚举值）
+python cli.py config <workspace> --set-model seedance-2.5          # 单段最长 30 秒（默认）
+python cli.py config <workspace> --set-model seedance-2.0-fast     # 单段最长 15 秒
+```
+
+改档位只影响**之后**的分段与出片：已写好的 30 秒稿换到 2.0 fast 后必须重新分段。切档位属于写入系统设置，需先列清单并确认。
+
 ## 生成素材（✏️ 需确认，花预算）
 
 ```bash
@@ -87,6 +103,8 @@ python cli.py generate <workspace> --tts-only
 ```
 
 提示词【参考素材锚点】块中的 `{资产库：张三} 图1：【张三】，男主角，…` / `{资产库：出租屋} 图2：…` / `{sheetName:rowId} 视频N：…` 引用会在生成时自动解析：标记移除、图N/视频N 的身份说明保留，对应图片/视频按编号顺序作为参考素材随 API 传递。正文（资产锁定、整体基准、逐镜头等）只用【资产名】，不写 `{}`。
+
+出片前会按系统设置档位的单段上限校验 `时间线`：`seedance-2.5` ≤ 30 秒、`seedance-2.0-fast` ≤ 15 秒，超长段整批拦下并列出段号，不会静默截断，也不会自动改稿。
 
 ## 同步（🔍 pull 只读 / ✏️ push 需确认）
 

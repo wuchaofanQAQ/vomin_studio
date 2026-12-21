@@ -94,7 +94,7 @@ python cli.py init-from-url "https://xxx.feishu.cn/base/XxxYyyZzz" --name "重�
 
 - 每个剧本一个独立文件夹，统一放在 `C:\Users\Heart\PycharmProjects\vomin_studio\workspace\{剧名}` 下
 - 向用户**推荐默认路径**；用户也可指定其他路径（在写入清单中列明实际路径）
-- `init` / `init-from-url` 完成后自动向飞书「系统设置」表写入 `项目路径`、`剧名`、`创建时间`，之后凭飞书 URL 即可定位本地项目
+- `init` / `init-from-url` 完成后自动向飞书「系统设置」表写入 `项目路径`、`剧名`、`创建时间`、`视频生成模型`（默认 `seedance-2.5`），之后凭飞书 URL 即可定位本地项目
 - 启动后将实际路径设为全局变量 `WS`（默认即 `.../workspace/剧名`）
 
 ## 确认点协议（共 4 个）
@@ -122,7 +122,7 @@ python cli.py init-from-url "https://xxx.feishu.cn/base/XxxYyyZzz" --name "重�
      python cli.py init --name "重生打脸"
      # 或用户指定：python cli.py init "D:\my_dramas\重生打脸" --name "重生打脸"
      ```
-   - init 自动写入飞书「系统设置」：项目路径 / 剧名 / 创建时间（无需单独 write）
+   - init 自动写入飞书「系统设置」：项目路径 / 剧名 / 创建时间 / 视频生成模型（默认 seedance-2.5，无需单独 write）
    - 依次写入（两张表都属同一份清单，一次确认后可连续执行）：
      ```bash
      python cli.py write $WS --table 剧本设定 --data '<JSON>'

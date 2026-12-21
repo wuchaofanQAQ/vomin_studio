@@ -871,6 +871,52 @@ class FeishuBitable:
         }
         self.create_record(table_id, fields)
 
+    def push_assets(self, ws):
+        """把本地 assets.json 同步到飞书素材库。用素材ID做匹配键（幂等，可重复跑）。"""
+        table_id = self._table_id(ws, "素材库", "FEISHU_TABLE_ASSET")
+        if not table_id:
+            print("  未配置素材库，跳过")
+            return
+
+        rows = ws.load_json("assets.json") or []
+        existing = {}
+        for rec in self.list_records(table_id):
+            nm = _text_val(rec.get("fields", {}).get("素材ID"))
+            if nm:
+                existing[nm] = rec["record_id"]
+
+        created, updated = 0, 0
+        for a in rows:
+            name = (a.get("name") or "").strip()
+            if not name:
+                continue
+            fields = {
+                "素材ID": name,
+                "文件路径": a.get("file_path", ""),
+                "素材类型": a.get("asset_type", ""),
+                "生成模型": a.get("model", ""),
+                "生成提示词": a.get("prompt", ""),
+                "来源": a.get("source", "AIGC生成"),
+                "备注": a.get("notes", ""),
+            }
+            rid = existing.get(name) or a.get("_record_id")
+            try:
+                if rid:
+                    self.update_record(table_id, rid, fields)
+                    updated += 1
+                else:
+                    rec = self.create_record(table_id, fields)
+                    rid = (rec or {}).get("record_id")
+                    existing[name] = rid
+                    created += 1
+                if rid:
+                    a["_record_id"] = rid
+            except Exception as e:
+                print(f"  素材同步失败（{name}）: {e}")
+
+        ws.save_json("assets.json", rows)
+        print(f"  素材库已同步：新增 {created}，更新 {updated}")
+
     def pull_settings(self, ws) -> list[dict]:
         """从飞书剧本设定表拉取到本地 settings.json，返回设定列表。"""
         table_id = self._table_id(ws, "剧本设定", "FEISHU_TABLE_SETTINGS")

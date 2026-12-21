@@ -125,6 +125,7 @@ python cli.py init-from-url "<飞书URL>" --name "剧名"
 `init` / `init-from-url` 完成后会**自动向飞书「系统设置」表写入**：
 - `项目路径`：本地 workspace 绝对路径（之后仅凭飞书 URL 即可定位本地项目）
 - `剧名`、`创建时间`
+- `视频生成模型`：视频档位二选一枚举，默认 `seedance-2.5`（单段最长 30 秒）；要换 `seedance-2.0-fast`（单段最长 15 秒）用 `python cli.py config $WS --set-model seedance-2.0-fast`
 
 随后写入三张业务表：
 
