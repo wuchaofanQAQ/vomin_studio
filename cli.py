@@ -36,7 +36,7 @@ def write_system_config(feishu, tables: dict, ws_root: str, drama_name: str):
     table_id = (tables or {}).get("系统设置", "")
     items = [
         ("项目路径", os.path.abspath(ws_root),
-         "当前剧本项目 workspace 的本地绝对路径；切换目录或电脑后运行 set-path 更新"),
+         "当前剧本项目 workspace 的本地绝对路径；仓库内项目按本机 workspace.yaml 匹配"),
         ("剧名", drama_name, "剧本名称；workspace 根目录下一个剧本一个文件夹"),
         ("创建时间", datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "项目初始化时间"),
         (CONFIG_KEY, DEFAULT_VIDEO_MODEL,
@@ -48,15 +48,9 @@ def write_system_config(feishu, tables: dict, ws_root: str, drama_name: str):
 
 
 def resolve_workspace(target: str):
-    """把命令行传入的目标解析为 Workspace。
-
-    target 支持两种形式：
-      1. 本地 workspace 目录路径（原有行为）；
-      2. 飞书多维表格 URL（含 /base/ 或 /wiki/）：先连飞书读取「系统设置」
-         表中的「项目路径」，再用该路径定位本地 workspace。
-
-    这样本地目录可以随时迁移，只需在飞书系统设置里更新一次路径。
-    """
+    """本地路径直接使用。飞书链接优先匹配本机项目，跨系统时不改共享路径。"""
+    from pathlib import Path
+    import yaml
     from vomin.workspace import Workspace
     from vomin.feishu.bitable import FeishuBitable
 
@@ -69,26 +63,34 @@ def resolve_workspace(target: str):
         print(e)
         sys.exit(1)
 
+    # 以绑定的 Base 标识定位，不靠剧名猜测，也不要求两台机器目录一致。
+    matches = []
+    for config in Path(DEFAULT_WORKSPACE_ROOT).glob("*/workspace.yaml"):
+        try:
+            data = yaml.safe_load(config.read_text(encoding="utf-8-sig"))
+        except (OSError, UnicodeError, yaml.YAMLError):
+            continue
+        binding = data.get("feishu") if isinstance(data, dict) else None
+        if isinstance(binding, dict) and binding.get("app_token") == app_token:
+            matches.append(config.parent)
+    if len(matches) > 1:
+        sys.exit("本机有多个目录绑定同一飞书项目，请指定本地 workspace 路径：" +
+                 "、".join(map(str, matches)))
+    if matches:
+        return Workspace(str(matches[0]))
+
+    # 仓库外的旧项目仍支持系统设置，但先核实本地目录确实绑定了目标表格。
     feishu = FeishuBitable(app_token=app_token)
     try:
         root = feishu.get_config_value("项目路径")
-    except Exception as e:
-        print(f"读取飞书「系统设置」失败: {e}")
-        sys.exit(1)
-
-    if not root:
-        print("飞书「系统设置」中未配置「项目路径」。")
-        print("请先用本地路径执行一次注册: python cli.py set-path <workspace目录>")
-        sys.exit(1)
-
-    root = os.path.abspath(root)
-    if not os.path.exists(os.path.join(root, "workspace.yaml")):
-        print(f"飞书配置的「项目路径」无效，该目录下找不到 workspace.yaml:\n  {root}")
-        print("若本地目录已迁移，请在新目录执行: python cli.py set-path <workspace目录>")
-        sys.exit(1)
-
-    print(f"已从飞书定位到本地项目: {root}")
-    return Workspace(root)
+    except Exception as exc:
+        sys.exit(f"读取飞书「系统设置」失败: {exc}")
+    if root and os.path.isabs(root) and os.path.isfile(os.path.join(root, "workspace.yaml")):
+        ws = Workspace(root)
+        if ws.config.get("feishu", {}).get("app_token") == app_token:
+            return ws
+        sys.exit("系统设置指向的目录与飞书项目不匹配，请指定正确的本地 workspace")
+    sys.exit("本机找不到该飞书项目。请指定本机 workspace 目录，或同步项目到仓库 workspace/ 下。")
 
 
 def cmd_set_path(args):
@@ -110,7 +112,7 @@ def cmd_set_path(args):
         ws.feishu.upsert_config_value(
             "项目路径",
             ws.root,
-            description="当前剧本项目 workspace 的本地绝对路径；切换本地目录或电脑后，运行 set-path 更新",
+            description="当前剧本项目 workspace 的本地绝对路径；本机 workspace.yaml 优先",
             table_id=table_id,
         )
     except Exception as e:
@@ -251,15 +253,31 @@ def cmd_init(args):
     print("下一步（drama-initializer 产出确认后）:")
     print(f"  1. python cli.py write {ws.root} --table 剧本设定 --data @settings.json")
     print(f"  2. python cli.py write {ws.root} --table 资产库 --data @assets.json")
-    print(f"  4. 逐集：novel-to-drama 转剧本后 write --table 剧本表（见 harness B0a）")
-    print(f"  5. python cli.py push {ws.root}")
+    print("  3. 逐集：novel-to-drama 转剧本后 write --table 剧本表（见 harness B0a）")
+
+
+def _segments(ws, *, episode=None, shot_id=None):
+    if shot_id is not None:
+        match = re.fullmatch(r"ep(\d+)_p\d+", shot_id)
+        if not match:
+            sys.exit("分镜段编号应为 ep01_p01 格式")
+        episode = int(match[1])
+    try:
+        shots = ws.load_segments(episode)
+    except (ValueError, RuntimeError, OSError) as exc:
+        sys.exit(f"分镜设计稿读取失败：{exc}")
+    if shot_id is not None:
+        shots = [s for s in shots if s["shot_id"] == shot_id]
+        if not shots:
+            sys.exit(f"分镜设计稿中找不到段 {shot_id}")
+    return shots
 
 
 def cmd_status(args):
     from vomin.workspace import Workspace
     ws = resolve_workspace(args.workspace)
     cfg = ws.config
-    shots = ws.load_storyboard()
+    shots = _segments(ws, episode=args.episode)
 
     print(f"=== {cfg.get('drama_name', '未命名')} ===")
     feishu_url = cfg.get("feishu", {}).get("url", "")
@@ -267,7 +285,7 @@ def cmd_status(args):
         print(f"飞书表格: {feishu_url}")
     print(f"本地目录: {ws.root}")
     print(f"预算: {cfg.get('budget', {}).get('spent', 0):.2f} / {cfg.get('budget', {}).get('total_limit', 5000)} 元")
-    print(f"分镜: {len(shots)} 个")
+    print(f"分镜设计稿: {len(shots)} 段")
 
     lib = ws.load_assets_lib()
     chars = [a for a in lib if a.get("kind") == "角色"]
@@ -288,7 +306,7 @@ def cmd_status(args):
     for s in shots:
         audio = "✓" if s.get("audio_path") else "·"
         video = "✓" if s.get("video_path") else "·"
-        print(f"  {s['shot_id']:12s}  [{s.get('status', '?'):6s}]  音频{audio}  视频{video}  {(s.get('title') or _dialogue_from_prompt(s.get('prompt','')) or '')[:24]}")
+        print(f"  {s['shot_id']:12s}  [{s.get('status', '?'):6s}]  音频{audio}  视频{video}  {s['timeline']}  {(s.get('title') or _dialogue_from_prompt(s.get('prompt','')) or '')[:24]}")
 
 
 def _add_asset(ws, asset_type, name, file_path, model, prompt):
@@ -368,7 +386,7 @@ def _generate_asset_lib(ws, asset, lib):
     final_prompt = _apply_global_style(ws, final_prompt)
 
     model = ws.config.get("ark", {}).get("image_model", "doubao-seedream-5-0-flash-260915")
-    ratio = {"角色": "16:9", "场景": "22:9", "道具": "16:9"}.get(kind, "16:9")
+    ratio = ap.RATIO[kind]
     sub = {"角色": "characters", "场景": "scenes", "道具": "props"}.get(kind, "props")
 
     print(f"  模型: {model}")
@@ -389,11 +407,15 @@ def _generate_asset_lib(ws, asset, lib):
     rel = f"ref/{sub}/{safe}_{ts}.png"
     os.rename(paths[0], ws.abs(rel))
     rel = ws.rel(_fix_image_ext(ws.abs(rel)))
-    asset["file_path"] = rel
+    previous_path = asset.get("file_path", "")
+    asset["file_path"] = ws.asset_file_path(rel)
     ws.save_json("assets_lib.json", lib)
     if ws.feishu:
         try:
-            ws.feishu.push_assets_lib(ws)
+            ws.feishu.push_assets_lib(ws, rows=[{
+                "name": asset["name"], "_record_id": asset.get("_record_id"),
+                "file_path": asset["file_path"], "expected_file_path": previous_path,
+            }])
             print(f"  飞书已更新: {asset['name']}")
         except Exception as e:
             print(f"  飞书更新失败: {e}")
@@ -605,9 +627,13 @@ _PROMPT_DLG_RE = re.compile(r"^【对白\s*[\d:.]+\s*-\s*[\d:.]+\s*s?】(.+)$")
 
 
 def _dialogue_from_prompt(prompt: str) -> str:
-    """台词已不再单独存字段：从提示词的【对白】行回调。"""
+    """从设计稿的发声时窗提取说话人与原话，兼容原先的【对白】行。"""
     lines = []
     for raw in (prompt or "").splitlines():
+        timed = re.fullmatch(r"\[[\d.]+s-[\d.]+s\]，[^【]*【([^】]+)】[^：]*：「(.+)」", raw.strip())
+        if timed:
+            lines.append(f"{timed[1]}：{timed[2]}")
+            continue
         m = _PROMPT_DLG_RE.match(raw.strip())
         if m:
             lines.append(m.group(1).strip())
@@ -632,7 +658,7 @@ def _dialogue_lines(shot, fallback_speaker):
     return lines
 
 
-def _generate_shot(ws, shot, shots_list, *, tts_only=False, video_cfg: dict | None = None):
+def _generate_shot(ws, shot, *, tts_only=False, video_cfg: dict | None = None):
     """生成单个分镜的配音和/或视频。"""
     import base64 as b64
     from vomin.tts.doubao import DoubaoTTS
@@ -689,11 +715,6 @@ def _generate_shot(ws, shot, shots_list, *, tts_only=False, video_cfg: dict | No
         from vomin.ark.client import ArkClient
         from vomin.ark.video import VideoClient
 
-        if shot.get("video_path"):
-            bak = ws.backup(shot["video_path"])
-            if bak:
-                print(f"  备份旧视频: {bak}")
-
         ref_audios: list[str] = []
         final_prompt, ref_images, chars_found, scenes_found, ref_videos = ws.expand_prompt(
             shot["prompt"], audio_out=ref_audios)
@@ -739,7 +760,6 @@ def _generate_shot(ws, shot, shots_list, *, tts_only=False, video_cfg: dict | No
             print(f"  参考视频: {ws.rel(vid_path)}")
 
         # 参考音色只在提示词里 {…} 引用音频文件时传入；默认让 2.5 自己出声
-        has_audio_ref = False
         for audio_abs in ref_audios:
             with open(audio_abs, "rb") as af:
                 audio_b64 = b64.b64encode(af.read()).decode()
@@ -751,35 +771,26 @@ def _generate_shot(ws, shot, shots_list, *, tts_only=False, video_cfg: dict | No
                 "audio_url": {"url": f"data:{mime};base64,{audio_b64}"},
                 "role": "reference_audio",
             })
-            has_audio_ref = True
             print(f"  参考音频: {ws.rel(audio_abs)}")
 
         video_rel = f"ep{ep:02d}/video/{shot_id}.mp4"
         os.makedirs(os.path.dirname(ws.abs(video_rel)), exist_ok=True)
+        bak = ws.backup(video_rel)
+        if bak:
+            print(f"  备份旧视频: {bak}")
+        for key in ("video_path", "task_id", "notes"):
+            shot.pop(key, None)
 
         ark_cfg = cfg.get("ark", {})
         duration = _shot_duration(shot, ark_cfg.get("default_duration", 5))
         print(f"  成片时长: {duration} 秒")
         shot["status"] = "生成中"
-        ws.save_storyboard(shots_list)
-        if ws.feishu:
-            try:
-                ws.feishu.update_shot(ws, shot)
-            except Exception:
-                pass
+        ws.save_segment_state(shot)
 
         try:
             ark = ArkClient()
             video_client = VideoClient(ark)
-            # 模型优先级：分镜行「模型」字段 > 系统设置「视频生成模型」> 配置 video_model；
-            # 系统设置已明确档位时不再自动降级 fast，避免长段被静默换模型
-            from_settings = (video_cfg or {}).get("model", "")
-            video_model = (shot.get("model") or from_settings
-                           or ark_cfg.get("video_model", "doubao-seedance-2-5-260628"))
-            if ((not shot.get("model")) and (not from_settings)
-                    and (not has_audio_ref) and ark_cfg.get("allow_fast_model")):
-                video_model = ark_cfg.get("video_model_fast", video_model)
-
+            video_model = video_cfg["model"]
             task = video_client.create_and_download(
                 model=video_model,
                 content=content,
@@ -800,22 +811,17 @@ def _generate_shot(ws, shot, shots_list, *, tts_only=False, video_cfg: dict | No
             shot["status"] = "生成失败"
             shot["notes"] = str(e)[:200]
             print(f"  视频失败: {e}")
-    elif tts_only and shot.get("audio_path"):
-        shot["status"] = "待审核"
 
-    ws.save_storyboard(shots_list)
-    if ws.feishu:
-        try:
-            ws.feishu.update_shot(ws, shot)
-        except Exception:
-            pass
+    ws.save_segment_state(shot)
 
 
 def _preflight_shots(ws, shots) -> list[str]:
     """逐个分镜校验资产引用，返回问题列表。"""
+    from vomin.segments import segment_problems
+
     problems = []
     for shot in shots:
-        for p in ws.validate_asset_refs(shot.get("prompt", "")):
+        for p in segment_problems(shot) + ws.validate_asset_refs(shot["prompt"]):
             problems.append(f"{shot.get('shot_id', '?')}: {p}")
     return problems
 
@@ -825,14 +831,11 @@ def cmd_preflight(args):
     from vomin.workspace import Workspace
 
     ws = resolve_workspace(args.workspace)
-    shots = ws.load_storyboard()
-    if args.episode is not None:
-        shots = [s for s in shots if str(s.get("episode")) == str(args.episode)]
+    shots = _segments(ws, episode=args.episode)
     if not shots:
-        print("没有分镜数据（先 write 分镜表或 pull）")
-        sys.exit(1)
-
-    print(f"资产前置校验：{len(shots)} 个分镜")
+        sys.exit("剧本表里没有可用的分镜设计稿")
+    print(f"分镜设计稿预检：{len(shots)} 段")
+    _guard_segment_length(shots, _video_model_cfg(ws))
     problems = _preflight_shots(ws, shots)
     if problems:
         print(f"\n✗ 未通过 {len(problems)} 项：")
@@ -851,8 +854,10 @@ def cmd_generate(args):
     if args.target:
         parts = args.target.split(":", 1)
         if len(parts) != 2:
-            print("--target 格式: 资产库:名 / 剧本分镜表:ID / 生图工作台:任务名或all")
+            print("--target 格式: 资产库:名 / 分镜段:ep01_p01 / 生图工作台:任务名或all")
             sys.exit(1)
+        if args.episode is not None:
+            sys.exit("--episode 用于按集生成，单段请只指定 --target 分镜段:ep01_p01")
         kind, target_id = parts
 
         if kind == "资产库":
@@ -866,12 +871,8 @@ def cmd_generate(args):
                 print(f"=== 生成资产: {a['name']}（{a['kind']}）===")
                 _generate_asset_lib(ws, a, lib)
 
-        elif kind == "剧本分镜表":
-            shots = ws.load_storyboard()
-            shot = next((s for s in shots if s["shot_id"] == target_id), None)
-            if not shot:
-                print(f"分镜表中找不到: {target_id}")
-                sys.exit(1)
+        elif kind == "分镜段":
+            shot = _segments(ws, shot_id=target_id)[0]
             if not args.tts_only:
                 problems = _preflight_shots(ws, [shot])
                 if problems:
@@ -882,7 +883,7 @@ def cmd_generate(args):
                 video_cfg = video_cfg or _video_model_cfg(ws)
                 _guard_segment_length([shot], video_cfg)
             print(f"=== 生成分镜: {target_id} ===")
-            _generate_shot(ws, shot, shots, tts_only=args.tts_only, video_cfg=video_cfg)
+            _generate_shot(ws, shot, tts_only=args.tts_only, video_cfg=video_cfg)
 
         elif kind == "生图工作台":
             tasks = ws.load_workbench()
@@ -904,10 +905,10 @@ def cmd_generate(args):
                 _generate_workbench_task(ws, task, tasks)
 
         else:
-            print(f"未知类型: {kind}，支持: 资产库 / 剧本分镜表 / 生图工作台")
+            print(f"未知类型: {kind}，支持: 资产库 / 分镜段 / 生图工作台")
             sys.exit(1)
     else:
-        shots = ws.load_storyboard()
+        shots = _segments(ws, episode=args.episode)
         pending = [s for s in shots if s.get("status") in ("待生成", "返工")]
         if not pending:
             print("没有待生成的分镜")
@@ -924,7 +925,7 @@ def cmd_generate(args):
             _guard_segment_length(pending, video_cfg)
         for shot in pending:
             print(f"\n=== {shot['shot_id']} ===")
-            _generate_shot(ws, shot, shots, tts_only=args.tts_only, video_cfg=video_cfg)
+            _generate_shot(ws, shot, tts_only=args.tts_only, video_cfg=video_cfg)
 
     print("\n生成完成。")
 
@@ -954,8 +955,6 @@ def cmd_push(args):
         return
 
     print("同步本地数据到飞书...")
-    print("\n[剧本分镜表]")
-    ws.feishu.push_storyboard(ws)
     print("\n[资产库]")
     try:
         ws.feishu.push_assets_lib(ws)
@@ -983,8 +982,6 @@ def cmd_pull(args):
         print(f"  {len(alib)} 条资产")
     except Exception as e:
         print(f"  跳过资产库: {e}")
-    print("\n[剧本分镜表]")
-    shots = ws.feishu.pull_storyboard(ws)
     print("\n[剧本设定]")
     settings = ws.feishu.pull_settings(ws)
     print("\n[剧本表]")
@@ -996,12 +993,6 @@ def cmd_pull(args):
     print("\n[生图工作台]")
     tasks = ws.feishu.pull_workbench(ws)
     print(f"  {len(tasks)} 条任务")
-    try:
-        print("\n[资产库]")
-        alib = ws.feishu.pull_assets_lib(ws)
-        print(f"  {len(alib)} 条资产")
-    except Exception as e:
-        print(f"  跳过资产库: {e}")
     try:
         print("\n[小说表]")
         novels = ws.feishu.pull_novels(ws)
@@ -1049,7 +1040,7 @@ def cmd_init_from_url(args):
     ws.invalidate_cache()
     for pull_method, label in [
         ("pull_assets_lib", "资产库"),
-        ("pull_settings", "剧本设定"), ("pull_storyboard", "剧本分镜表"),
+        ("pull_settings", "剧本设定"),
         ("pull_episodes", "剧本表"),
     ]:
         try:
@@ -1089,8 +1080,26 @@ def cmd_write(args):
             print(f"[{table}] 没有需要写入的新建项")
             return
 
+        if not ws.feishu:
+            for row in data:
+                if "file_path" in row:
+                    row["file_path"] = ws.asset_file_path(row["file_path"])
+
+    if table in ("剧本表", "资产库") and ws.feishu:
+        push, pull = ((ws.feishu.push_episodes, ws.feishu.pull_episodes) if table == "剧本表"
+                      else (ws.feishu.push_assets_lib, ws.feishu.pull_assets_lib))
+        try:
+            push(ws, data)
+        except Exception as exc:
+            sys.exit(f"{table}同步失败，请核对线上记录：{exc}")
+        try:
+            pull(ws)
+        except Exception as exc:
+            sys.exit(f"{table}已写入，但回读失败，请勿重复提交：{exc}")
+        return
+
     match_keys = { "剧本设定": "name",
-        "剧本分镜表": "shot_id", "生图工作台": "name", "素材库": "name",
+        "生图工作台": "name", "素材库": "name",
         "剧本表": "episode", "小说表": "章节", "资产库": "name",
     }
     mk = match_keys.get(table)
@@ -1099,7 +1108,7 @@ def cmd_write(args):
         sys.exit(1)
 
     json_files = {
-        "剧本设定": "settings.json", "剧本分镜表": "storyboard.json",
+        "剧本设定": "settings.json",
         "生图工作台": "workbench.json", "素材库": "assets.json",
         "剧本表": "episodes.json", "资产库": "assets_lib.json",
         "小说表": "novels.json",
@@ -1137,8 +1146,7 @@ def cmd_write(args):
 
     if ws.feishu:
         push_methods = {
-            "剧本设定": "push_settings", "剧本分镜表": "push_storyboard",
-            "剧本表": "push_episodes", "资产库": "push_assets_lib",
+            "剧本设定": "push_settings",
             "小说表": "push_novels", "生图工作台": "push_workbench",
             "素材库": "push_assets",
         }
@@ -1159,7 +1167,7 @@ def cmd_read(args):
     table = args.table
 
     loaders = {
-        "剧本设定": ws.load_settings, "剧本分镜表": ws.load_storyboard,
+        "剧本设定": ws.load_settings,
         "生图工作台": ws.load_workbench, "素材库": ws.load_assets,
         "剧本表": ws.load_episodes, "资产库": ws.load_assets_lib,
         "小说表": lambda: ws.load_json("novels.json"),
@@ -1169,11 +1177,16 @@ def cmd_read(args):
         print(f"不支持读取的表: {table}", file=sys.stderr)
         sys.exit(1)
 
-    data = loader()
+    if ws.feishu and table == "剧本表":
+        data = ws.feishu.pull_episodes(ws)
+    elif ws.feishu and table == "资产库":
+        data = ws.feishu.pull_assets_lib(ws)
+    else:
+        data = loader()
 
-    # 按集数过滤（剧本表 / 剧本分镜表）：拆分镜时只读当前集 ± 相邻集，
+    # 按集数过滤（剧本表）：拆分镜时只读当前集 ± 相邻集，
     # 禁止一次性读入全部剧集原文，避免上下文膨胀
-    if args.episode is not None and table in ("剧本表", "剧本分镜表"):
+    if args.episode is not None and table == "剧本表":
         def _ep_num(rec):
             try:
                 return int(rec.get("episode"))
@@ -1189,7 +1202,7 @@ def cmd_read(args):
         else:
             print(f"[过滤] 仅第 {args.episode} 集（实际 {len(data)} 条）", file=sys.stderr)
     elif args.episode is not None:
-        print(f"--episode/--context 仅支持剧本表、剧本分镜表，已忽略", file=sys.stderr)
+        print(f"--episode/--context 仅支持剧本表，已忽略", file=sys.stderr)
 
     # 小说表：只读 对应原小说章节 里列出的章节
     if table == "小说表" and getattr(args, "chapter", None):
@@ -1203,7 +1216,9 @@ def cmd_read(args):
 def cmd_expand(args):
     from vomin.workspace import Workspace
     ws = resolve_workspace(args.workspace)
-    shots = ws.load_storyboard()
+    targets = _segments(ws, shot_id=args.shot)
+    if not targets:
+        sys.exit("剧本表里没有可用的分镜设计稿")
 
     global_prompt_raw = ws.get_global_prompt()
     global_refs = ws.get_global_ref_images()
@@ -1217,10 +1232,6 @@ def cmd_expand(args):
         if global_refs:
             print(f"  全局参考图: {', '.join(ws.rel(p) for p in global_refs)}")
         print()
-
-    targets = shots
-    if args.shot:
-        targets = [s for s in shots if s["shot_id"] == args.shot]
 
     for s in targets:
         template = s.get("prompt", "")
@@ -1254,7 +1265,7 @@ def cmd_migrate_schema(args):
         sys.exit(1)
 
     plan = ws.feishu.plan_schema_migration()
-    existing_tables = ws.feishu.discover_tables()
+    existing_tables = plan["table_ids"]
     missing_tables = [x for x in ws.feishu.EXPECTED_TABLES if x not in existing_tables]
 
     print("[迁移计划]")
@@ -1268,7 +1279,9 @@ def cmd_migrate_schema(args):
     else:
         print("  2. 新增字段: 无需")
     print(f"  3. 初版剧本 → 小说内容（并置状态「待转剧本」）: {plan['move_rows']} 行")
-    print("  4. 本地 workspace.yaml: 将 feishu.tables 的「剧集表」键改为「剧本表」")
+    local = ws.config.get("feishu", {}).get("tables", {})
+    rename_local = "剧集表" in local and "剧本表" not in local
+    print("  4. 本地 workspace.yaml: " + ("剧集表 → 剧本表" if rename_local else "无需"))
     print(f"  5. 补齐缺失标准表: {', '.join(missing_tables) if missing_tables else '无需'}")
 
     if args.dry_run:
@@ -1277,7 +1290,8 @@ def cmd_migrate_schema(args):
 
     nothing = (not plan["rename"] and not plan["add_fields"] and plan["move_rows"] == 0
                and not missing_tables)
-    ws.feishu.apply_schema_migration(plan)
+    if not nothing:
+        ws.feishu.apply_schema_migration(plan)
 
     if missing_tables:
         all_tables = ws.feishu.ensure_tables(existing_tables)
@@ -1293,7 +1307,7 @@ def cmd_migrate_schema(args):
         print(f"  已补齐缺失表: {', '.join(missing_tables)}")
 
     tables_cfg = ws.config.get("feishu", {}).setdefault("tables", {})
-    if "剧集表" in tables_cfg and "剧本表" not in tables_cfg:
+    if rename_local:
         tables_cfg["剧本表"] = tables_cfg.pop("剧集表")
         ws.save_config()
         print("  已更新本地 workspace.yaml: 剧集表 → 剧本表")
@@ -1320,19 +1334,21 @@ def main():
 
     p_status = sub.add_parser("status", help="查看状态和预算")
     p_status.add_argument("workspace", help="workspace 目录路径")
+    p_status.add_argument("--episode", type=int, help="只看指定集的分镜段")
 
     p_gen = sub.add_parser("generate", help="生成素材（角色图/场景图/配音/视频）")
     p_gen.add_argument("workspace", help="workspace 目录路径")
-    p_gen.add_argument("--target", help="指定生成目标，格式: 资产库:名 / 剧本分镜表:ID / 生图工作台:任务名或all")
+    p_gen.add_argument("--episode", type=int, help="只生成指定集待生成的段")
+    p_gen.add_argument("--target", help="指定生成目标，格式: 资产库:名 / 分镜段:ep01_p01 / 生图工作台:任务名或all")
     p_gen.add_argument("--tts-only", action="store_true", help="分镜只生成配音，不生成视频（省钱）")
 
     p_pre = sub.add_parser("preflight", help="生产态前置校验：分镜引用的资产是否真的就绪")
     p_pre.add_argument("workspace", help="workspace 目录路径")
     p_pre.add_argument("--episode", type=int, default=None, help="只校验指定集")
-    p_push = sub.add_parser("push", help="回写状态到飞书")
+    p_push = sub.add_parser("push", help="同步资产库、剧本设定和剧本表到飞书")
     p_push.add_argument("workspace", help="workspace 目录路径")
 
-    p_pull = sub.add_parser("pull", help="从飞书拉取分镜到本地")
+    p_pull = sub.add_parser("pull", help="从飞书拉取剧本、分镜设计稿和资产")
     p_pull.add_argument("workspace", help="workspace 目录路径")
 
     p_wb = sub.add_parser("workbench", help="生图工作台：批量生成所有未完成任务")
@@ -1340,11 +1356,11 @@ def main():
 
     p_expand = sub.add_parser("expand", help="预览提示词模板展开结果")
     p_expand.add_argument("workspace", help="workspace 目录路径")
-    p_expand.add_argument("--shot", help="只看指定镜头")
+    p_expand.add_argument("--shot", help="只看指定分镜段，如 ep01_p01")
 
     p_write = sub.add_parser("write", help="写入数据到指定表（JSON upsert）")
     p_write.add_argument("workspace", help="workspace 目录路径")
-    p_write.add_argument("--table", required=True, help="目标表名（资产库/剧本设定/剧本分镜表/剧本表/生图工作台/素材库）")
+    p_write.add_argument("--table", required=True, help="目标表名（资产库/剧本设定/剧本表/生图工作台/素材库）")
     p_write.add_argument("--data", required=True, help="JSON 数据字符串，或 @文件路径")
 
     p_setpath = sub.add_parser("set-path", help="把当前本地 workspace 路径写回飞书系统设置")
@@ -1359,9 +1375,9 @@ def main():
 
     p_read = sub.add_parser("read", help="读取指定表数据并输出 JSON")
     p_read.add_argument("workspace", help="workspace 目录路径")
-    p_read.add_argument("--table", required=True, help="表名（资产库/剧本设定/剧本分镜表/剧本表/生图工作台/素材库）")
+    p_read.add_argument("--table", required=True, help="表名（资产库/剧本设定/剧本表/生图工作台/素材库）")
     p_read.add_argument("--episode", type=int, default=None,
-                        help="仅剧本表/剧本分镜表：只读指定集（拆分镜时禁止无过滤读全量剧集）")
+                        help="仅剧本表：只读指定集（拆分镜时禁止无过滤读全量剧集）")
     p_read.add_argument("--context", type=int, default=0,
                         help="配合 --episode：连同前后各 N 集（拆分镜建议 --context 1）")
     p_read.add_argument("--chapter", default=None,

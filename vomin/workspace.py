@@ -1,10 +1,14 @@
+import hashlib
 import os
 import re
 import json
 import shutil
 from datetime import datetime
+from pathlib import PurePosixPath, PureWindowsPath
 
 import yaml
+
+from .segments import split_design
 
 
 class Workspace:
@@ -49,10 +53,14 @@ class Workspace:
             self._cache.clear()
 
     def abs(self, rel_path: str) -> str:
-        return os.path.join(self.root, rel_path)
+        """旧记录可混用两种分隔符。仅在解析项目相对路径时转换，不改原始字段。"""
+        path = os.fspath(rel_path)
+        if not PureWindowsPath(path).anchor:
+            path = path.replace("\\", os.sep).replace("/", os.sep)
+        return os.path.join(self.root, path)
 
     def rel(self, abs_path: str) -> str:
-        return os.path.relpath(abs_path, self.root)
+        return os.path.relpath(abs_path, self.root).replace(os.sep, "/")
 
     def episode_dir(self, ep: int, sub: str = "") -> str:
         d = self.abs(f"ep{ep:02d}/{sub}" if sub else f"ep{ep:02d}")
@@ -101,12 +109,49 @@ class Workspace:
         self._cache[cache_key] = data
         return data
 
-    def load_storyboard(self) -> list[dict]:
-        return self._load_from_feishu("storyboard", "pull_storyboard", "storyboard.json")
+    def load_segments(self, episode: int | None = None) -> list[dict]:
+        """已绑定项目直接读取线上剧本表。读取失败时不能拿旧稿出片。"""
+        if self.feishu:
+            episodes = self.feishu.pull_episodes(self)
+        elif self.config.get("feishu", {}).get("app_token"):
+            raise RuntimeError("无法连接已绑定的飞书项目，请先检查飞书配置")
+        else:
+            episodes = self.load_episodes()
+        state = self.load_json("generation_state.json") or {}
+        segments = []
+        seen = set()
+        for row in episodes:
+            design = (row.get("分镜设计稿") or "").strip()
+            if not design:
+                continue
+            number = int(row["episode"])
+            if episode is not None and number != episode:
+                continue
+            if number in seen:
+                raise ValueError(f"剧本表第 {number} 集有多份设计稿，请先消除重复集号")
+            seen.add(number)
+            for segment in split_design(number, design):
+                previous = state.get(segment["shot_id"], {})
+                if previous.get("version") == self._segment_version(segment):
+                    segment.update({k: previous[k] for k in self._STATE_KEYS if k in previous})
+                segments.append(segment)
+        return sorted(segments, key=lambda s: s["episode"])
 
-    def save_storyboard(self, data: list[dict]):
-        self.save_json("storyboard.json", data)
-        self._cache["storyboard"] = data
+    _STATE_KEYS = ("status", "task_id", "video_path", "audio_path", "notes")
+
+    @staticmethod
+    def _segment_version(segment: dict) -> str:
+        return hashlib.sha256(segment["prompt"].encode("utf-8")).hexdigest()
+
+    def save_segment_state(self, segment: dict):
+        """只记录本地运行结果，改稿时同段号的旧结果自动失效。"""
+        state = self.load_json("generation_state.json") or {}
+        state[segment["shot_id"]] = {
+            "version": self._segment_version(segment),
+            **{k: segment[k] for k in self._STATE_KEYS if k in segment},
+        }
+        self.save_json("generation_state.json.tmp", state)
+        os.replace(self.abs("generation_state.json.tmp"), self.abs("generation_state.json"))
 
     def load_assets_lib(self) -> list[dict]:
         return self._load_from_feishu("assets_lib", "pull_assets_lib", "assets_lib.json")
@@ -171,7 +216,6 @@ class Workspace:
         "生图工作台": ("load_workbench", "name", ["result_path", "ref_image"]),
         "素材库": ("load_assets", "name", ["file_path"]),
         "剧本设定": ("load_settings", "name", ["ref_image_path"]),
-        "剧本分镜表": ("load_storyboard", "shot_id", ["ref_image", "result_path", "file_path", "video_path"]),
         # 以下表不携带可传递给生成 API 的素材，仅登记引用会报错提示
         "音色库": ("load_voices", "name", ["file_path"]),
         "剧本表": ("load_episodes", "episode", []),
@@ -180,6 +224,43 @@ class Workspace:
     IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
     VIDEO_EXTS = {".mp4", ".mov", ".webm", ".mkv", ".avi"}
     AUDIO_EXTS = {".mp3", ".wav", ".m4a", ".aac", ".flac"}
+
+    @staticmethod
+    def _image_problem(path: str) -> str:
+        magic = {
+            ".png": (b"\x89PNG\r\n\x1a\n",),
+            ".jpg": (b"\xff\xd8\xff",),
+            ".jpeg": (b"\xff\xd8\xff",),
+            ".webp": (b"RIFF",),
+        }
+        ext = os.path.splitext(path)[1].lower()
+        if ext not in magic:
+            return f"不支持的图片扩展名 {ext}: {path}"
+        try:
+            with open(path, "rb") as fh:
+                head = fh.read(16)
+        except OSError as exc:
+            return f"读取失败 {path}: {exc}"
+        if not head.startswith(magic[ext]) or (ext == ".webp" and head[8:12] != b"WEBP"):
+            return f"文件格式与扩展名不符（内容不是 {ext}）: {path}"
+        return ""
+
+    def asset_file_path(self, value: str) -> str:
+        """资产库写入统一使用带正斜杠的项目相对路径，空值代表待出图。"""
+        if value == "":
+            return ""
+        if not isinstance(value, str):
+            raise ValueError("资产路径必须为字符串")
+        path = PurePosixPath(value.replace("\\", "/"))
+        if PureWindowsPath(value).anchor or path.is_absolute() or ".." in path.parts:
+            raise ValueError(f"资产路径必须在项目内并使用相对路径：{value}")
+        absolute = self.abs(path.as_posix())
+        if not os.path.isfile(absolute):
+            raise ValueError(f"找不到资产文件：{value}")
+        problem = self._image_problem(absolute)
+        if problem:
+            raise ValueError(problem)
+        return path.as_posix()
 
     def expand_prompt(self, template: str, *,
                       skip_self: tuple[str, str] | None = None,
@@ -193,7 +274,6 @@ class Workspace:
             {生图工作台：任务名}     → 收集工作台任务的结果图
             {素材库：素材ID}        → 按素材文件类型收集图片/视频
             {剧本设定：画面风格}     → 收集设定项的全局参考图
-            {剧本分镜表：ep01_p01}  → 收集该分镜已生成的图片/视频
             通用形式 {sheetName:rowId}：sheetName 为上表任一表名，rowId 为该行主键。
 
         标记会从提示词正文中移除（画面由参考素材锚定，不重复文字描述），
@@ -274,7 +354,7 @@ class Workspace:
                 _collect_file(kind, name, path_val)
                 collected = True
                 break
-            if not collected and not errors:
+            if not collected:
                 if missing_paths:
                     errors.append(f"{{{kind}：{name}}} 素材文件不存在: {missing_paths[0]}")
                 else:
@@ -300,12 +380,6 @@ class Workspace:
 
         返回问题列表（空 = 通过）。不抛异常，供 preflight / generate 前的闸门使用。
         """
-        IMAGE_MAGIC = {
-            ".png": (b"\x89PNG\r\n\x1a\n",),
-            ".jpg": (b"\xff\xd8\xff",),
-            ".jpeg": (b"\xff\xd8\xff",),
-            ".webp": (b"RIFF",),
-        }
         VIDEO_EXT = set(getattr(self, "VIDEO_EXTS", (".mp4", ".mov")))
         problems: list[str] = []
         try:
@@ -314,19 +388,9 @@ class Workspace:
             return [ln.strip() for ln in str(e).splitlines()[1:] if ln.strip()]
 
         for path in images:
-            ext = os.path.splitext(path)[1].lower()
-            magic = IMAGE_MAGIC.get(ext)
-            if magic is None:
-                problems.append(f"不支持的图片扩展名 {ext}: {path}")
-                continue
-            try:
-                with open(path, "rb") as fh:
-                    head = fh.read(16)
-            except OSError as exc:
-                problems.append(f"读取失败 {path}: {exc}")
-                continue
-            if not any(head.startswith(m) for m in magic):
-                problems.append(f"文件格式与扩展名不符（内容不是 {ext}）: {path}")
+            problem = self._image_problem(path)
+            if problem:
+                problems.append(problem)
         for path in videos:
             if not os.path.splitext(path)[1].lower() in VIDEO_EXT:
                 problems.append(f"不支持的视频扩展名: {path}")
@@ -387,6 +451,5 @@ class Workspace:
         ws.save_json("scenes.json", [])
         ws.save_json("settings.json", [])
         ws.save_json("episodes.json", [])
-        ws.save_storyboard([])
 
         return ws

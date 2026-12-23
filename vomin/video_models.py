@@ -5,7 +5,7 @@
   seedance-2.5       → 单段最长 30 秒
   seedance-2.0-fast  → 单段最长 15 秒
 
-drama-director-design / drama-segment-generation 按 `max_segment_seconds()` 分段；
+drama-director-design 按 `max_segment_seconds()` 分段；
 `python cli.py generate` 也按同一上限拦截超长段，避免提交后才失败。
 """
 

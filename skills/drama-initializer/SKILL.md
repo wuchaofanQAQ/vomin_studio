@@ -1,5 +1,6 @@
 ---
 name: drama-initializer
+description: 根据用户提供的小说或成品剧本初始化短剧项目，提炼剧本设定、画风和核心角色资产。适用于新项目导入、剧本初始化、整理剧集圣经。逐集改编和分镜分别交给编剧和导演技能。
 ---
 
 # Drama Initializer — 剧本初始化
@@ -11,11 +12,12 @@ name: drama-initializer
 ```
 用户上传小说章节 / 剧本
   → ① 剧本设定（剧集圣经）          → 飞书·剧本设定表
+  → ② 核心角色描述与别名归一        → 飞书·资产库
 ```
 
 **不产出剧本表。** 逐集的「小说 → 剧本」转化由 `novel-to-drama` 在 Phase B 每集开头完成，写入飞书·剧本表（集名、对应原小说章节、初版剧本）。
 
-产出后下游衔接：资产提取（drama-asset-extraction）、资产生图（drama-asset-generation）、逐集小说转剧本（novel-to-drama）、分镜与提示词（drama-segment-generation）。
+产出后下游衔接：资产提取（drama-asset-extraction）、资产生图（drama-asset-generation）、逐集小说转剧本（novel-to-drama）、分镜与提示词（drama-director-design）。
 
 ## 核心铁律
 
@@ -49,6 +51,7 @@ name: drama-initializer
 
 每项标注【原文】/【推断】/【默认】。
 
+### Step 3 — 提取核心角色资产
 
 按 `references/character-extract-init.md` 跨全部已上传章节抽取，产出**资产库数据**：
 
@@ -73,7 +76,7 @@ name: drama-initializer
 - 主输入：用户上传的小说章节 / 剧本文件 / 粘贴文本 / 飞书文档链接
 - 无已建设定时无需 read（本技能是流程起点）
 
-### JSON 输出格式（三段）
+### JSON 输出格式（两段）
 
 ````
 ```json:structured-output
@@ -94,8 +97,8 @@ name: drama-initializer
   "资产库": [
     {
       "name": "张三",
-      "char_type": "核心",
-      "appearance": "28岁亚洲男性，方脸，黑色短发，左眉骨伤疤，黑色冲锋衣"
+      "kind": "角色",
+      "description": "28岁亚洲男性，方脸，黑色短发，左眉骨伤疤，黑色冲锋衣"
     }
   ]
 }
@@ -106,7 +109,7 @@ name: drama-initializer
 
 **项目路径策略（先问用户，再 init）**：
 
-- 推荐默认路径：`C:\Users\Heart\PycharmProjects\vomin_studio\workspace\{剧名}`
+- 推荐默认路径：`项目根/workspace/{剧名}`
 - 一个剧本一个文件夹，workspace 根目录下并存多个剧本；用户也可指定任意其他路径
 - 剧名中的非法文件名字符（`\ / : * ? " < > |`）由 CLI 自动替换为 `_`
 - 向用户说明默认路径并征得同意（或接收用户指定路径）后，再执行 init
@@ -123,11 +126,11 @@ python cli.py init-from-url "<飞书URL>" --name "剧名"
 ```
 
 `init` / `init-from-url` 完成后会**自动向飞书「系统设置」表写入**：
-- `项目路径`：本地 workspace 绝对路径（之后仅凭飞书 URL 即可定位本地项目）
+- `项目路径` 为备用绝对路径。飞书链接优先按本机 `workspace/*/workspace.yaml` 的绑定匹配，Windows 和 macOS 可以使用不同的仓库目录。
 - `剧名`、`创建时间`
 - `视频生成模型`：视频档位二选一枚举，默认 `seedance-2.5`（单段最长 30 秒）；要换 `seedance-2.0-fast`（单段最长 15 秒）用 `python cli.py config $WS --set-model seedance-2.0-fast`
 
-随后写入三张业务表：
+随后写入剧本设定和资产库。
 
 ```bash
 python cli.py write $WS --table 剧本设定 --data '<剧本设定部分>'

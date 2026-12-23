@@ -29,7 +29,7 @@
 **不写：**
 
 - `小说内容`：原文在 `小说表`（字段 `章节` / `标题` / `内容`），不重复写到剧本表。
-- `分镜设计稿`：**资产图就绪后**由分镜设计环节（`drama-director-design` / `drama-segment-generation`）生成并覆盖。重做剧本时保持原值——不清空、不写“作废”占位。
+- `分镜设计稿`：**资产图就绪后**由分镜设计环节（`drama-director-design`）生成并覆盖。重做剧本时保持原值——不清空、不写“作废”占位。
 - `涉及资产`：资产提取环节维护。
 - 任何提示词、资产锚点、镜头编号。
 
@@ -308,6 +308,8 @@ python cli.py write <WS> --table 剧本表 --data @ep01.json
 
 ## 四、格式检查器
 
+只试写场景片段时，常规版和切镜头版两次命令均加 `--excerpt`，省略整集抬头和片尾。仍核对场头、镜头、台词及字幕。整集交付使用默认检查。
+
 ```bash
 # Step A 常规剧本
 python skills/novel-to-drama/scripts/check_script.py workspace/{剧名}/drafts/ep01_script_plain.md --mode plain
@@ -337,7 +339,7 @@ python skills/novel-to-drama/scripts/check_script.py workspace/{剧名}/drafts/e
 - 戏好不好、结构对不对、人物立不立得住；
 - OS 该不该留、台词像不像人话；
 - 钩子成不成立；
-- 镜头选得美不美（那是 B1 `drama-segment-generation` 的事）。
+- 镜头选得美不美（那是 B1 `drama-director-design` 的事）。
 
 格式过了，只说明下游能读；戏好不好，要靠 `SKILL.md` 的“六问”和读一遍。
 

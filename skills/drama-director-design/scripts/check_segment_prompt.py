@@ -1,18 +1,9 @@
 #!/usr/bin/env python3
-"""剧本转提示词 4.2（名称版）分段提示词校验。
+"""分镜设计稿的结构、时长、资产、对白与镜头校验，格式见主文件第 16 节。
 
-格式约定：
-    段头  ## 【第01段｜[0s-30s]｜标题】
-    锁定  【陈诚】画面参考：{角色库：陈诚}，声音参考：{音色库：陈诚}
-          【沈幼怡】：{角色库：沈幼怡}
-    镜头  【镜头01｜[0s-2s]｜标题】
-    台词  [10s-12s]，【陈诚】（压着嗓子说）：「……」
-
-用法:
-    python check_segment_prompt.py <分镜.md> [--target 30] [--json]
-
-退出码 0 = 全部通过，1 = 有硬性问题。
+python3 check_segment_prompt.py 设计稿.txt --target 15 --json
 """
+
 from __future__ import annotations
 
 import argparse
@@ -21,8 +12,12 @@ import re
 import sys
 from pathlib import Path
 
-SEG_RE = re.compile(r"^(?:##\s*)?【第(\d+)段｜\[0s-([\d.]+)s\]｜(.+?)】\s*$")
-SHOT_RE = re.compile(r"^【镜头(\d+)｜\[([\d.]+)s-([\d.]+)s\]｜(.+?)】\s*$")
+# 与实际生成入口共用段头与镜头格式。允许从任意工作目录直接执行。
+ROOT = str(Path(__file__).resolve().parents[3])
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+from vomin.segments import SEG_RE, SHOT_RE
+
 DLG_RE = re.compile(r"^\[([\d.]+)s-([\d.]+)s\]，(.+?)：(.+)$")
 LOCK_RE = re.compile(r"^【([^】]+)】\s*(?:画面参考\s*[:：])?\s*[:：]?\s*\{([^：}]+)[:：]([^}]+)\}")
 VOICE_RE = re.compile(r"声音参考\s*[:：]\s*\{([^：}]+)[:：]([^}]+)\}")
@@ -70,7 +65,6 @@ VOICE_HINTS = ["音量", "声量", "声音", "声线", "轻声", "低声", "压�
 IMG_TABLES = {"场景库", "角色库", "道具库", "素材库", "资产库"}
 MAX_CHARS = 12000
 SEG_MAX = 30
-TOTAL_MAX = 180
 
 
 def fmt(t: float) -> str:
@@ -182,10 +176,7 @@ def parse(text: str) -> list[dict]:
     return segs
 
 
-args_total_holder = [TOTAL_MAX]
-
-
-def check(segs: list[dict], target: float) -> tuple[list[str], list[str]]:
+def check(segs: list[dict], target: float, expected_total: float | None = None) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     notes: list[str] = []
     if not segs:
@@ -433,8 +424,8 @@ def check(segs: list[dict], target: float) -> tuple[list[str], list[str]]:
         if len(s["style"] + s["space"] + s["final"]) > MAX_CHARS:
             errors.append(f"{tag} 单段超过 {MAX_CHARS} 字")
 
-    if total > 180 + 1e-6 and total > args_total_holder[0] + 1e-6:
-        errors.append(f"全片总时长 {fmt(total)} > {fmt(args_total_holder[0])}")
+    if expected_total is not None and abs(total - expected_total) > 1e-6:
+        errors.append(f"全片总时长 {fmt(total)} 与目标 {fmt(expected_total)} 不符")
     return errors, notes
 
 
@@ -442,18 +433,16 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("path")
     ap.add_argument("--target", type=float, default=SEG_MAX)
-    ap.add_argument("--total", type=float, default=TOTAL_MAX)
+    ap.add_argument("--total", type=float, help="已确定的全片秒数，省略时只统计")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
     text = Path(args.path).read_text(encoding="utf-8-sig")
     segs = parse(text)
-    args_total_holder[0] = args.total
-    errors, notes = check(segs, args.target)
+    errors, notes = check(segs, args.target, args.total)
 
     total = sum(s["dur"] for s in segs)
     shots = sum(len(s["shots"]) for s in segs)
-    resolved = [s for s in segs if s["map"]]
     refs = [len(s["map"]) or len([e for e in s["lock"] if e["table"] in IMG_TABLES]) for s in segs]
 
     if args.json:
@@ -472,9 +461,9 @@ def main() -> int:
     if notes:
         for n in notes[:10]:
             print(f"    · {n}")
-    print(f"  ✓ 段数 {len(segs)} / 镜头 {shots} / 总时长 {fmt(total)}")
-    print(f"  ✓ 每段 ≤{fmt(args.target)}，全片 ≤{fmt(TOTAL_MAX)}")
-    print(f"  ✓ 参考图 {refs}")
+    print(f"  · 单段上限 {fmt(args.target)}" +
+          (f"，全片目标 {fmt(args.total)}" if args.total is not None else ""))
+    print(f"  · 各段参考图数量 {refs}")
     print("  · 人工项仍需逐条过：可见性三分 / 轴线一致 / 机位反算 / 过肩虚实 / 景别精度 / 起幅落幅 / 一镜一动作 / 台词只出现一次 / 运镜成立（起止景别、路径各自成立、推拉非平面缩放、接镜轴线）")
     return 0 if ok else 1
 

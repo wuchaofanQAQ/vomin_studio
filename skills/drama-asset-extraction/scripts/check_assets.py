@@ -29,11 +29,17 @@ def norm_name(s: str) -> str:
 
 
 def load_library(path: str) -> dict[str, set[str]]:
-    """读 workspace 里的三张资产表缓存，返回 {type: {归一化名字}}。"""
+    """优先读统一资产库，仅旧 workspace 读取分类缓存，返回 {type: {归一化名字}}。"""
     lib = {"角色": set(), "场景": set(), "道具": set()}
     if not path:
         return lib
     base = Path(path)
+    current = base / "assets_lib.json"
+    if current.exists():
+        for row in json.loads(current.read_text(encoding="utf-8-sig")):
+            if row.get("kind") in lib and row.get("name"):
+                lib[row["kind"]].add(norm_name(row["name"]))
+        return lib
     for kind, fname in (("角色", "characters.json"), ("场景", "scenes.json"), ("道具", "props.json")):
         fp = base / fname
         if not fp.exists():
@@ -144,7 +150,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("path")
     ap.add_argument("--max-desc", type=int, default=50)
-    ap.add_argument("--library", default="", help="workspace 目录（含 characters.json / scenes.json / props.json），用于幂等检查")
+    ap.add_argument("--library", default="", help="workspace 目录（优先读 assets_lib.json），用于幂等检查")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 

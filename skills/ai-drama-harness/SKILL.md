@@ -58,7 +58,7 @@ description: AI 短剧全自动生产编排层。用户给飞书表格链接+上
 5. **只读命令无需确认**：read/pull/status/expand 随时可执行。
 6. **返工同理**：用户对已生成图片/视频要求返工，重新生成前同样要列清单确认。
 
-> 唯一例外：用户启动时明确说"全自动/不用确认/跳过确认"，则跳过**对话确认点**（#1 #3），但飞书图片/视频审核（#2 #4）必须保留，且在启动时要向用户复述一遍"将自动写入哪些内容"作为一次性总授权。
+> 用户要求连续执行时，以已明确确认的清单为范围。角色图与本地成片保留人工审核，新增写入和付费任务另行确认。
 
 ## 启动协议
 
@@ -69,7 +69,7 @@ description: AI 短剧全自动生产编排层。用户给飞书表格链接+上
 小说章节 / 剧本: （上传 .txt/.md/.docx/pdf 或飞书文档）
 ```
 
-harness 执行（只读初始化，不写业务数据）：
+已有项目直接传入飞书链接或本机项目目录。链接按本机 `workspace/*/workspace.yaml` 中的飞书绑定定位。切换 Windows 与 macOS 时复用已同步的工作区。仅首次绑定且已确认建表和系统设置变更时运行以下命令。
 
 ```bash
 # 路径可省略，默认落到 项目根/workspace/剧名；也可显式指定
@@ -92,7 +92,7 @@ python cli.py init-from-url "https://xxx.feishu.cn/base/XxxYyyZzz" --name "重�
 
 **项目路径策略（两种模式统一）**：
 
-- 每个剧本一个独立文件夹，统一放在 `C:\Users\Heart\PycharmProjects\vomin_studio\workspace\{剧名}` 下
+- 每个剧本一个独立文件夹，默认在当前仓库的 `workspace/{剧名}`。换机不用重绑，详见[路径规则](references/cli-commands.md)。
 - 向用户**推荐默认路径**；用户也可指定其他路径（在写入清单中列明实际路径）
 - `init` / `init-from-url` 完成后自动向飞书「系统设置」表写入 `项目路径`、`剧名`、`创建时间`、`视频生成模型`（默认 `seedance-2.5`），之后凭飞书 URL 即可定位本地项目
 - 启动后将实际路径设为全局变量 `WS`（默认即 `.../workspace/剧名`）
@@ -101,9 +101,10 @@ python cli.py init-from-url "https://xxx.feishu.cn/base/XxxYyyZzz" --name "重�
 
 | # | 标题 | Phase | 方式 | 确认后动作 |
 |---|---|---|---|---|
-| 2 | 角色形象 | A2 | 飞书审核 | 四视角 generate |
-| 3 | 分镜与视频提示词（逐集） | B2 | 对话确认 | 补资产 + write 分镜表 + generate |
-| 4 | 视频成片（逐集） | B3 | 飞书审核 | 返工/通过，进入下一集 |
+| 1 | 剧本初始化 | A1 | 对话确认 | 初始化与写入设定、核心资产 |
+| 2 | 角色形象 | A2 | 飞书审核 | 单独确认 9:16 角色图生成 |
+| 3 | 分镜设计稿 | B1 | 对话确认 | 按集写回剧本表，视频另行确认 |
+| 4 | 视频成片 | B2 | 成片审核 | 返工重生成另行确认 |
 
 标准模板与处理逻辑见 `references/checkpoint-protocol.md`。
 
@@ -131,7 +132,7 @@ python cli.py init-from-url "https://xxx.feishu.cn/base/XxxYyyZzz" --name "重�
 5. 用户提修改意见 → 只改草案，重新走确认点 1，**不写入**
 ### A2: 角色资产图 → 出图
 
-1. 调用 `drama-asset-generation` skill，按角色描述生成四视角设定图（提示词由 描述 + 模板自动拼，不写进表）
+1. 调用 `drama-asset-generation` skill，按角色描述生成 9:16 竖版四视角设定图（提示词由 描述 + 模板自动拼，不写进表）
 2. 向用户展示"将要写出图清单 + 触发 N 个角色出图"的清单，**确认后**：
    ```bash
    python cli.py write $WS --table 资产库 --data '[{"name":"林砚","kind":"角色","description":"..."}]'
@@ -176,76 +177,41 @@ B0a 写入剧本表之后、拆分镜之前运行。**逐集增量**：库里已
    python cli.py read $WS --table 小说表 --chapter <对应原小说章节>   # 只读本集用到的几章原文，补长相/空间/道具细节
    python cli.py read $WS --table 剧本设定                          # 画风 / 画幅
    python cli.py read $WS --table 资产库
-   python cli.py read $WS --table 资产库
-   python cli.py read $WS --table 资产库
    ```
 2. 调用 `drama-asset-extraction` skill，产出：
    - **角色**（含群像）：一句文字描述（≤50 字）
    - **场景**：一场景一图，一句描述（≤50 字）
    - **道具**：反复出现/推动剧情/需外观一致的，一句描述（≤50 字）
    - 复用清单、待补/未指定清单
-3. **轻量确认**（不计为正式确认点）：展示资产清单表（类型/名称/新建或复用/描述字数）与写入清单，确认后写入文字资产（不出图）。**只写新建项**；复用项不进 data（写入按 `name` upsert，`status=复用` 的行 CLI 也会跳过）：
-   ```bash
-   python cli.py write $WS --table 资产库 --data @assets.json
-   # 每行必须带 kind（角色/场景/道具），CLI 按 kind 落 类型 字段
-   ```
-4. 机器校验（错误必须为 0）：
+3. 机器校验（错误必须为 0）：
    ```bash
    python skills/drama-asset-extraction/scripts/check_assets.py workspace/{剧名}/drafts/ep01_assets.json --library $WS
    ```
-5. 资产图**懒加载出图**：待 B1 确定本集 `dependencies` 后，调用 `drama-asset-generation` 按类型套版式（角色四视角 / 场景四视角资料图 / 道具双视角），只为本集用到的资产生成（花预算，清单须列对象与预估花费）。逐张过验收清单；场景图出完还须过 `drama-asset-extraction/references/scene-consistency.md` 的**一致性检查**，硬指标不过不得进入视频生成
+4. **轻量确认**（不计为正式确认点）：展示资产清单表（类型/名称/新建或复用/描述字数）与写入清单，确认后写入文字资产（不出图）。**只写新建项**；复用项不进 data（写入按 `name` upsert，`status=复用` 的行 CLI 也会跳过）：
+   ```bash
+   python cli.py write $WS --table 资产库 --data @assets_new.json
+   # 每行必须带 kind（角色/场景/道具），CLI 按 kind 落 类型 字段
+   ```
+5. 资产图**懒加载出图**：待 B1 确定本集实际依赖后，调用 `drama-asset-generation` 按类型套版式（角色四视角 / 场景四视角资料图 / 道具双视角），只为本集用到的资产生成（花预算，清单须列对象与预估花费）。逐张过验收清单；场景图出完还须过 `drama-asset-extraction/references/scene-consistency.md` 的**一致性检查**，硬指标不过不得进入视频生成
 6. 旧 skill `script-to-scene-assets` / `novel-to-character-assets` 已并入本 skill，不再单独调用
 
-### B1: 分镜 + 依赖解析 + 视频提示词（drama-segment-generation 一体完成）
+### B1 分镜设计稿（drama-director-design）
 
-1. 读取上下文（只读，无需确认）。设当前集为 N，**剧本表只读 N-1、N、N+1 共 3 集，严禁全量读入；小说原文按 `对应原小说章节` 用 `--chapter` 精确取，禁止通读小说表**：
-   ```bash
-   python cli.py read $WS --table 剧本表 --episode N --context 1
-   python cli.py read $WS --table 剧本设定
-   python cli.py read $WS --table 资产库
-   python cli.py read $WS --table 资产库    # 此时已有 B0b 产出的 description
-   python cli.py read $WS --table 资产库    # 道具绑定用
-   python cli.py read $WS --table 剧本分镜表 --episode N   # 重写时避免在旧段上叠写
-   ```
-   - 前 1 集：承接钩子、人物进场状态与情绪起点；后 1 集：本集要埋的钩子与离场状态
-   - 目的：把握本集角色心境、场景布局、人物调度；全量读剧本或带入小说原文会导致上下文膨胀、输出变差
-2. 调用 `drama-segment-generation` skill（剧本转提示词 4.2），只对当前集 N 产出：
-   - **按段拆分**：**30 秒是模型上限、不是固定值**——按难度定段长（单场景 1~2 人可吃满 30 秒；3 人/有动作 12~20 秒；换场景、≥4 人、群像、打斗、大特效 6~12 秒；参考图 >5 张必须拆段），一段 = 一次生成任务 = 剧本分镜表一行，段 ID 为 `ep{两位集号}_p{两位段序}`（如 `ep10_p05`）；段内镜头从 01 起、时间码从 00:00 起，末镜终点 = 段长
-   - **资产绑定表**：本集角色/场景/道具逐条对「资产库」（按 类型 过滤；有图/无图/库里没有→待补），登记 `drafts/asset_ids.json`
-   - **场景依赖清单**（场景名）+ 角色依赖清单 + 道具依赖清单 + 待补清单
-   - 每段按 4.2 骨架写：`【第NN段｜00:00-本段时长｜场景·事件】` → `【本段资产锁定】`（场景/角色/群像/道具/动物/载具/特效分行，条目 `【R01｜沈幼怡：{资产库：沈幼怡}】`，场景/角色必须带锚点；库里没有的写 `待补：【P02｜名：待补，未读取】`）→ `【本段现场生成】`（可选）→ `【本段整体基准】` → `【本段初始空间】` → 逐镜融合式段落 → 台词行 `00:01-00:02，R01沈幼怡（…地说）：『……』` → `【本段终态】`
-   - 正文一律"编号+名称"（`R01沈幼怡`），不写裸名、不加【】；画外音写 `R02陈诚画外音（…地说）` 并给画外方向
-3. **草案沟通**：用户提意见 → 只改草案，不写飞书
-4. **资产差分比对**：harness 拿 `dependencies`（scenes / characters / props / missing / pending_images）逐条检查三张资产表：
-   - 表里有行、有图 → 复用，可绑锚点、占图号
-   - 表里有行、没图 → 可绑描述（锚点照写、不占图号），列入**待出图**，交 `drama-asset-generation` 按版式补图
-   - 表里没有 → 进 `missing`，锁定区写 `待补：【编号｜名：待补，未读取】`，不写锚点
-   - **补资产期间分镜草案不变**；`preflight` 会把待补/缺图列为问题，不过闸不许调模型
-5. **确认点 3: 分镜与提示词** — 列入库清单（全部资产就绪后）：
-   - 交付前先跑机器校验，错误必须为 0：
-     ```bash
-     python skills/drama-segment-generation/scripts/check_segment_prompt.py workspace/{剧名}/drafts/ep01_storyboard_v4.md
-     ```
-   - `write --table 剧本分镜表` 写入分镜（一段一行，`prompt` 为完整段文本，含段头）
-   - `expand --shot <id>` 可预览锚点映射与素材清单：确认 `【R01｜沈幼怡：{资产库：沈幼怡}】` 已收成 `【R01｜沈幼怡】`、提示词里没有残留 `{}`、素材齐全
-   - ★ **成片时长与声音**：`generate` 按分镜行 `timeline`（如 `00:00-00:30`）的真实秒数出片，上限 30 秒，解析不出才回退 `ark.default_duration`；成本按实际秒数估算，清单里列出各段秒数。本项目**不做 TTS**：对白由视频模型原生发声；需要固定音色时写 `音频参考：{音色库：音色名}`，CLI 会把它作为 `reference_audio` 传给模型
-   - 确认后才执行（**先跑资产闸门，不过不许调模型**）：
-     ```bash
-     python cli.py preflight $WS --episode N    # 生产态资产复检，0 问题才继续
-     python cli.py generate $WS
-     python cli.py push $WS
-     ```
-   - 分镜可以先在**预览态**写入评审：`preflight` 未过也能写、能 `expand` 试跑，但审计记 `PENDING（预览）`、不得写 `PASS`；只有 preflight 全过、进入生产态后才写 `自检：PASS`
+1. 用 `python cli.py config "$WS" --json` 取当前档位与 `max_segment_seconds`。只读剧本表第 N 集的初版剧本、涉及资产、线上设计稿、剧本设定和统一资产库。必要时用相邻集核对衔接，不回查小说。
+2. 调用 [导演设计](../drama-director-design/SKILL.md) 第 16–19 节生成或精修一份独立分段的整集设计稿。按各段实际调用汇总角色、场景、道具、缺图和待补。缺资产交 B0b，出图与重出逐次确认。校验时间轴、画面、声音、图号与段长上限。
+3. **确认点 3**　列出集号、改动范围、段数、镜数、各段秒数与总长、模型档位、缺项与字数。只写设计稿时数据仅含 `episode` 和 `分镜设计稿`。确认后用 `write --table 剧本表` 写回，再按集回读逐字比对。只要求设计稿时到此结束。
+4. **按需出片**　直接使用已确认的线上稿。CLI 按段头派生 `ep01_p01` 等段号，按锁定区顺序解析资产。先预检本集和预览目标段，核对图片、时长与费用。未通过时停在预览。逐次列明生成清单，确认后只生成指定段。
 
-### B2: 视频成片审核 → 下一集
+```bash
+python cli.py preflight "$WS" --episode 1
+python cli.py expand "$WS" --shot ep01_p01
+# 仅在已确认本段费用和生成操作后执行
+python cli.py generate "$WS" --target 分镜段:ep01_p01
+```
 
-1. **确认点 4: 视频成片** — 飞书审核
-2. 用户回复"继续"后：
-   ```bash
-   python cli.py pull $WS
-   ```
-3. 检查"返工"状态分镜；**返工重新生成前必须再次列清单确认**
-4. 全部"通过"后进入下一集（回到 B1）
+### B2 成片审核
+
+通过 `python cli.py status "$WS" --episode 1` 核对目标段状态，查看本地成片。**确认点 4** 请创作者审核。返工要先核对当前设计稿，改稿写入与重新生成分别确认。完成后进入下一集 B0a。生成状态和路径仅保存在本地，不回写分镜正文。
 
 ## 编排的下游 Skill
 
@@ -255,7 +221,7 @@ B0a 写入剧本表之后、拆分镜之前运行。**逐集增量**：库里已
 | `drama-asset-generation` | A2/B0b | 角色/场景/道具 → 版式化提示词 + 出图 + 逐张验收 |
 | `novel-to-drama` | B0a | 小说章节 → 剧本表（集名/对应原小说章节/初版剧本；集与章不绑定） |
 | `drama-asset-extraction` | B0b | 剧本+小说 → 角色/场景/道具资产（一句 ≤50 字描述） |
-| `drama-segment-generation` | B1 | 剧本 → 资产绑定 + 按难度分段（30 秒上限）+ 依赖解析 + 导演级视频提示词（4.2 骨架：待补标注/现场生成/整体基准/初始空间/终态） |
+| `drama-director-design` | B1 | 按集制作、精修和校验分镜设计稿，维护剧本表同名字段 |
 
 ## References
 

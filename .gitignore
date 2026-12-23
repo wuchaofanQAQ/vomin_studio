@@ -9,5 +9,7 @@ build/
 .env.*
 *.env
 *_env.bak
+generation_state.json
+generation_state.json.tmp
 
 

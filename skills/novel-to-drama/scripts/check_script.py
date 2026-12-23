@@ -39,7 +39,7 @@ SHOT_SIZE_RE = re.compile("|".join(sorted(SHOT_SIZES, key=len, reverse=True)))
 # Step A 里出现就是越界（Step B 才允许写镜头）
 CAMERA_WORDS = (
     "景别", "近景", "中景", "全景", "特写", "机位", "运镜", "焦段",
-    "分镜", "提示词", "资产库：", "剧本分镜表", "切镜头",
+    "分镜", "提示词", "资产库：", "切镜头",
 )
 
 # Step B 里出现就是抢 B1 的活
@@ -459,7 +459,7 @@ def parse(path: Path, mode: str = "auto") -> Report:
     return report
 
 
-def validate(report: Report) -> None:
+def _validate_episode_header(report: Report) -> None:
     if not report.title:
         report.error(0, "缺少「剧名：」")
     if not report.episode:
@@ -487,6 +487,11 @@ def validate(report: Report) -> None:
         report.error(0, "缺少「预估时长：约 N 秒」")
     elif not (60 <= report.duration <= 120):
         report.error(0, f"预估时长 {report.duration:g} 秒，不在 60~120 秒区间")
+
+
+def validate(report: Report, *, excerpt: bool = False) -> None:
+    if not excerpt:
+        _validate_episode_header(report)
     if not report.scenes:
         report.error(0, "没有任何场次")
         return
@@ -535,7 +540,7 @@ def validate(report: Report) -> None:
                     f"各场「本场预估」合计 {total:g} 秒，与抬头 {report.duration:g} 秒差得较多",
                 )
 
-    if not report.ended:
+    if not excerpt and not report.ended:
         report.warn(0, "缺少结尾「（本集完）」")
 
 
@@ -709,6 +714,8 @@ def main() -> int:
         "--compare", type=Path, default=None,
         help="Step B 对照的 Step A 文件：检查场头/台词/字幕有没有被改动",
     )
+    parser.add_argument("--excerpt", action="store_true",
+                        help="片段试写，仅跳过整集抬头、60~120 秒范围和片尾检查")
     parser.add_argument("--strict", action="store_true", help="把警告也当错误")
     parser.add_argument("--stats", action="store_true", help="打印逐场统计")
     args = parser.parse_args()
@@ -718,7 +725,7 @@ def main() -> int:
         return 1
 
     report = parse(args.script, args.mode)
-    validate(report)
+    validate(report, excerpt=args.excerpt)
 
     cmp_issues: list[Issue] = []
     if args.compare:

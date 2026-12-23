@@ -160,33 +160,25 @@ python skills/drama-asset-extraction/scripts/check_assets.py workspace/{剧名}/
 }
 ```
 
-### Step 7 — harness 写入与出图（需确认）
+### Step 7 — 交给编排技能写入与出图
 
-```bash
-python cli.py write $WS --table 资产库 --data @characters.json
-python cli.py write $WS --table 资产库 --data @scenes.json
-python cli.py write $WS --table 资产库 --data @props.json
+上述分类草稿用于复核。写入时只取新建项，合并为一份 `assets_new.json` 数组。`characters` 的 `appearance` 和其他两类的 `description` 统一写入 `description`。`kind` 按分组分别填角色、场景、道具。
+
+```json
+[
+  {"name":"陈诚","kind":"角色","description":"18岁清瘦男生，黑色微卷中长发，白T黑短裤"},
+  {"name":"行李箱","kind":"道具","description":"24寸黑色硬壳行李箱，拉杆拉出，箱角磨损"}
+]
 ```
 
-**只写新建项**：复用项不要出现在 data 里。写入按 `name` upsert，同名不会新增行；`status=复用` 的行 CLI 会直接跳过。
+先列出三类资产的新建、复用与待补数量。确认后用 `python cli.py write "$WS" --table 资产库 --data @assets_new.json` 写入统一资产库。另列本集「涉及资产」与集号的写入范围，保留同集初版剧本和分镜设计稿。
 
-出图是 B1 之后的懒加载动作：只为本集 `dependencies` 用到的资产生成。**生成提示词字段留空**，CLI 用描述（+ 全局画风）出图；场景图出完必须过 `references/scene-consistency.md` 的一致性检查。
-
-## 出图与一致性
-
-- `gen_prompt` 留空即可，`generate` 会用 `appearance` / `description` 当提示词，并追加 `剧本设定` 的全局画风。
-- 场景图出完后，按 `references/scene-consistency.md` 对照**场景描述**逐条比对；不过先修图，不得进入视频生成。
-
-## Harness 接入
-
-- harness 在 B0b 调用本 skill，拿到 JSON 后**先列写入清单**（角色/场景/道具各几行），确认后写三张资产表；
-- B1 的分镜依赖 `dependencies`（scenes / characters / props），harness 差分后只为本集用到的资产出图；
-- 已有资产复用，不重建；新资产缺图时列入"待补资产"。
+按本集实际需要交给 [资产生图](../drama-asset-generation/SKILL.md) 生成参考图。场景出图后须过 [空间一致性检查](references/scene-consistency.md)。将图像就绪情况交给导演，缺图项列明原因。
 
 ## 不做的事
 
 - 不写出图提示词、不写空间锚点、不写人物小传/音色。
-- 不写分镜、不写视频提示词（那是 `drama-segment-generation` 的事）。
+- 不写分镜、不写视频提示词（那是 `drama-director-design` 的事）。
 - 不抽不存在的资产；不把剧情、情绪、比喻写进描述。
 - 不出图、不写飞书（确认后由 harness 执行）。
 

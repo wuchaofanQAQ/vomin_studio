@@ -49,23 +49,6 @@ class FeishuBitable:
                 {"field_name": "内容", "type": 1},
             ],
         },
-        "剧本分镜表": {
-            "primary_rename": "镜头编号",
-            "fields": [
-                {"field_name": "集号", "type": 2},
-                {"field_name": "镜头标题", "type": 1},
-                {"field_name": "模型", "type": 1},
-                {"field_name": "视频提示词", "type": 1},
-                {"field_name": "时间线", "type": 1},
-                {"field_name": "状态", "type": 3, "property": {"options": [
-                    {"name": "待生成"}, {"name": "生成中"}, {"name": "待审核"},
-                    {"name": "通过"}, {"name": "返工"}, {"name": "生成失败"},
-                ]}},
-                {"field_name": "视频路径", "type": 1},
-                {"field_name": "任务ID", "type": 1},
-                {"field_name": "审核备注", "type": 1},
-            ],
-        },
         "素材库": {
             "primary_rename": "素材ID",
             "fields": [
@@ -101,6 +84,7 @@ class FeishuBitable:
                 {"field_name": "集名", "type": 1},
                 {"field_name": "对应原小说章节", "type": 1},
                 {"field_name": "初版剧本", "type": 1},
+                {"field_name": "涉及资产", "type": 1},
                 {"field_name": "分镜设计稿", "type": 1},
                 {"field_name": "状态", "type": 3, "property": {"options": [
                     {"name": "待转剧本"}, {"name": "待编写"}, {"name": "草稿"},
@@ -276,7 +260,7 @@ class FeishuBitable:
 
     def create_project(self, drama_name: str) -> dict:
         """创建一个新项目的完整飞书多维表格（全部标准表 + 字段 + 公开权限）。
-        返回 {'app_token': ..., 'url': ..., 'tables': {'剧本分镜表': tid, ...}}"""
+        返回 {'app_token': ..., 'url': ..., 'tables': {'剧本表': tid, ...}}"""
         h = self._headers()
 
         # 1. 创建多维表格
@@ -296,13 +280,13 @@ class FeishuBitable:
 
         base = f"bitable/v1/apps/{app_token}"
 
-        # 2. 重命名默认表 → 剧本分镜表
+        # 2. 重命名默认表 → 剧本表
         requests.patch(self._api(f"{base}/tables/{default_tid}"),
-                       headers=h, json={"name": "剧本分镜表"})
-        tables = {"剧本分镜表": default_tid}
+                       headers=h, json={"name": "剧本表"})
+        tables = {"剧本表": default_tid}
 
         # 创建其他表（从 EXPECTED_TABLES 动态取，排除已有的默认表）
-        other_tables = [t for t in self.EXPECTED_TABLES if t != "剧本分镜表"]
+        other_tables = [t for t in self.EXPECTED_TABLES if t != "剧本表"]
         for name in other_tables:
             r = requests.post(self._api(f"{base}/tables"),
                               headers=h, json={"table": {"name": name}})
@@ -381,100 +365,6 @@ class FeishuBitable:
         if data.get("code") != 0:
             raise RuntimeError(f"飞书更新记录失败: {data.get('msg')}")
         return data["data"]["record"]
-
-    def push_storyboard(self, ws):
-        """把本地 storyboard.json 的状态/路径回写到飞书。
-        用 shot_id 做匹配键：飞书已有则更新，没有则创建。"""
-        table_id = self._table_id(ws, "剧本分镜表", "FEISHU_TABLE_STORYBOARD")
-        if not table_id:
-            print("  未配置分镜表，跳过飞书同步")
-            return
-
-        shots = ws.load_json("storyboard.json")
-        if not shots:
-            print("  本地无分镜数据")
-            return
-
-        existing = self.list_records(table_id)
-        shot_to_record = {}
-        for rec in existing:
-            fields = rec.get("fields", {})
-            sid = _text_val(fields.get("镜头编号"))
-            if sid:
-                shot_to_record[sid] = rec["record_id"]
-
-        for shot in shots:
-            fields = {
-                "镜头编号": shot["shot_id"],
-                "镜头标题": shot.get("title") or f"第{shot['episode']}集 {shot['shot_id']}",
-                "模型": shot.get("model") or "",
-                "集号": int(float(shot.get("episode") or 1)),
-                "视频提示词": shot.get("prompt", ""),
-                "时间线": shot.get("timeline", ""),
-                "状态": shot.get("status", "待生成"),
-                "视频路径": shot.get("video_path") or "",
-                "任务ID": shot.get("task_id") or "",
-                "审核备注": shot.get("notes") or "",
-            }
-
-            record_id = shot_to_record.get(shot["shot_id"])
-            if record_id:
-                self.update_record(table_id, record_id, fields)
-                print(f"  飞书更新: {shot['shot_id']}")
-            else:
-                self.create_record(table_id, fields)
-                print(f"  飞书创建: {shot['shot_id']}")
-
-    def pull_storyboard(self, ws) -> list[dict]:
-        """从飞书拉取分镜数据到本地 storyboard.json，返回分镜列表。"""
-        table_id = self._table_id(ws, "剧本分镜表", "FEISHU_TABLE_STORYBOARD")
-        if not table_id:
-            print("  未配置分镜表，跳过")
-            return ws.load_json("storyboard.json")
-
-        records = self.list_records(table_id)
-        shots = []
-        for rec in records:
-            f = rec.get("fields", {})
-            sid = _text_val(f.get("镜头编号"))
-            if not sid:
-                continue
-            shots.append({
-                "episode": int(float(f.get("集号", 1) or 1)),
-                "shot_id": sid,
-                "title": _text_val(f.get("镜头标题", "")),
-                "model": _text_val(f.get("模型", "")),
-                "prompt": _text_val(f.get("视频提示词", "")),
-                "timeline": _text_val(f.get("时间线", "")),
-                "status": _text_val(f.get("状态", "待生成")),
-                "video_path": _text_val(f.get("视频路径")) or None,
-                "task_id": _text_val(f.get("任务ID")) or None,
-                "notes": _text_val(f.get("审核备注", "")),
-                "_record_id": rec["record_id"],
-            })
-
-        shots.sort(key=lambda s: (s["episode"], s["shot_id"]))
-        ws.save_json("storyboard.json", shots)
-        print(f"  已从飞书拉取 {len(shots)} 条分镜到本地")
-        return shots
-
-
-    def update_shot(self, ws, shot: dict):
-        """更新飞书分镜表中的单条记录。shot 必须含 _record_id。"""
-        table_id = self._table_id(ws, "剧本分镜表", "FEISHU_TABLE_STORYBOARD")
-        record_id = shot.get("_record_id")
-        if not table_id or not record_id:
-            return
-        fields = {
-            "状态": shot.get("status", ""),
-            "镜头标题": shot.get("title", ""),
-            "视频提示词": shot.get("prompt", ""),
-            "时间线": shot.get("timeline", ""),
-            "视频路径": shot.get("video_path") or "",
-            "任务ID": shot.get("task_id") or "",
-            "审核备注": shot.get("notes") or "",
-        }
-        self.update_record(table_id, record_id, fields)
 
     def _table_id(self, ws, table_name: str, env_key: str) -> str:
         """从 workspace config 或环境变量获取 table_id。"""
@@ -563,7 +453,7 @@ class FeishuBitable:
         """从飞书剧本表拉取到本地 episodes.json，返回剧本列表。"""
         table_id = self._table_id(ws, "剧本表", "FEISHU_TABLE_EPISODE")
         if not table_id:
-            return ws.load_json("episodes.json")
+            raise RuntimeError("未配置剧本表，无法读取最新设计稿")
 
         records = self.list_records(table_id)
         episodes = []
@@ -587,49 +477,60 @@ class FeishuBitable:
         print(f"  已从飞书拉取 {len(episodes)} 条剧本到本地")
         return episodes
 
-    def push_episodes(self, ws):
-        """把本地 episodes.json 同步到飞书剧本表。用集号做匹配键。"""
+    def push_episodes(self, ws, episodes: list[dict] | None = None):
+        """write 仅提交本次指定的集和字段。显式 push 才读取本地完整缓存。"""
         table_id = self._table_id(ws, "剧本表", "FEISHU_TABLE_EPISODE")
         if not table_id:
-            print("  未配置剧本表，跳过")
-            return
-
-        episodes = ws.load_json("episodes.json")
+            raise RuntimeError("未配置剧本表，无法同步")
+        if episodes is None:
+            episodes = ws.load_json("episodes.json")
         if not episodes:
-            print("  本地无剧本数据")
+            print("  没有要同步的剧本数据")
             return
 
-        existing = self.list_records(table_id)
-        ep_to_record = {}
-        for rec in existing:
-            ep_num = _text_val(rec.get("fields", {}).get("集号"))
-            if ep_num:
-                ep_to_record[ep_num] = rec["record_id"]
+        def key(value):
+            text = str(value).strip()
+            if text.endswith(".0"):
+                text = text[:-2]
+            return str(int(text)) if text.isdecimal() else text
 
+        existing = {}
+        for rec in self.list_records(table_id):
+            number = key(_text_val(rec.get("fields", {}).get("集号")))
+            if number:
+                existing.setdefault(number, []).append(rec["record_id"])
+
+        columns = {"title": "集名", "source_chapters": "对应原小说章节",
+                   "script": "初版剧本", "status": "状态",
+                   "涉及资产": "涉及资产", "分镜设计稿": "分镜设计稿"}
+        changes = {}
         for ep in episodes:
-            try:
-                ep_key = str(int(float(ep.get("episode"))))
-            except (TypeError, ValueError):
-                ep_key = str(ep.get("episode", ""))
-            fields = {
-                "集号": ep_key,
-                "集名": ep.get("title", ""),
-                "对应原小说章节": str(ep.get("source_chapters", "") or ""),
-                "初版剧本": ep.get("script", ""),
-                "状态": ep.get("status", "待编写"),
-            }
-            # 仅在本地有值时推送，避免用空值清掉线上已确认的内容
-            if ep.get("涉及资产"):
-                fields["涉及资产"] = ep["涉及资产"]
-            if ep.get("分镜设计稿"):
-                fields["分镜设计稿"] = ep["分镜设计稿"]
-            record_id = ep_to_record.get(ep_key) or ep_to_record.get(str(ep.get("episode")))
-            if record_id:
-                self.update_record(table_id, record_id, fields)
-                print(f"  飞书更新剧本: {ep['episode']}")
+            number = key(ep.get("episode", ""))
+            if not number.isdecimal() or int(number) < 1:
+                raise ValueError(f"集号无效：{number!r}")
+            ids = existing.get(number, [])
+            if len(ids) > 1 or number in changes:
+                raise ValueError(f"第 {number} 集重复，无法确定唯一记录")
+            fields = {label: ep[k] for k, label in columns.items() if k in ep}
+            if "对应原小说章节" in fields:
+                fields["对应原小说章节"] = str(fields["对应原小说章节"] or "")
+            for label in ("涉及资产", "分镜设计稿"):
+                if not fields.get(label):
+                    fields.pop(label, None)
+            if not fields:
+                raise ValueError(f"第 {number} 集没有可写入字段")
+            if not ids and "分镜设计稿" in fields and not fields.get("初版剧本"):
+                raise ValueError(f"第 {number} 集不存在，请先核对集号和初版剧本")
+            changes[number] = (ids, fields)
+
+        for number, (ids, fields) in changes.items():
+            if ids:
+                self.update_record(table_id, ids[0], fields)
+                print(f"  飞书更新剧本: {number}")
             else:
-                self.create_record(table_id, fields)
-                print(f"  飞书创建剧本: {ep['episode']}")
+                fields.setdefault("状态", "待编写")
+                self.create_record(table_id, {"集号": number, **fields})
+                print(f"  飞书创建剧本: {number}")
 
     def ensure_fields(self, table_id: str, field_defs: list[dict]) -> list[str]:
         """给已存在的表补缺失字段；已存在则跳过。返回新建的字段名。"""
@@ -670,32 +571,54 @@ class FeishuBitable:
         ws.save_json("assets_lib.json", rows)
         return rows
 
-    def push_assets_lib(self, ws):
-        """把本地 assets_lib.json 同步到飞书资产库。用名称做匹配键。"""
+    def push_assets_lib(self, ws, rows: list[dict] | None = None):
+        """显式 push 才同步整库。write 和出图回填只修改指定记录的指定列。"""
         table_id = self._table_id(ws, "资产库", "FEISHU_TABLE_ASSET_LIB")
         if not table_id:
-            print("  未配置资产库，跳过")
-            return
-        rows = ws.load_json("assets_lib.json")
+            raise RuntimeError("未配置资产库，无法同步")
+        full_sync = rows is None
+        if full_sync:
+            rows = ws.load_json("assets_lib.json")
         existing = {}
         for rec in self.list_records(table_id):
-            nm = _text_val(rec.get("fields", {}).get("名称"))
-            if nm:
-                existing[nm] = rec["record_id"]
-        for a in rows:
-            fields = {
-                "名称": a.get("name", ""),
-                "类型": a.get("kind", ""),
-                "描述": a.get("description", ""),
-                "文件路径": a.get("file_path", ""),
-                "备注": a.get("note", ""),
-            }
-            rid = existing.get(a["name"])
+            name = _text_val(rec.get("fields", {}).get("名称"))
+            existing.setdefault(name, []).append(rec)
+
+        columns = {"kind": "类型", "description": "描述", "file_path": "文件路径", "note": "备注"}
+        changes = {}
+        for row in rows:
+            name = row.get("name")
+            matches = existing.get(name, [])
+            if not name or name in changes or len(matches) > 1:
+                raise ValueError(f"资产名称为空或重复：{name!r}")
+            rec = matches[0] if matches else {}
+            rid = rec.get("record_id")
+            if row.get("_record_id") and row["_record_id"] != rid:
+                raise ValueError(f"资产记录已变化，请重新读取：{name}")
+            current = _text_val(rec.get("fields", {}).get("文件路径"))
+            if "expected_file_path" in row and current != row["expected_file_path"]:
+                raise ValueError(f"文件路径已变化，请重新读取：{name}")
+            fields = {label: row[k] for k, label in columns.items() if k in row}
+            if not fields:
+                raise ValueError(f"没有可写入的资产字段：{name}")
+            if not rid and not (fields.get("类型") and fields.get("描述")):
+                raise ValueError(f"未找到资产，不能只凭路径新增：{name}")
+            if "文件路径" in fields:
+                if full_sync and rid and fields["文件路径"] == current:
+                    # 全量同步也不改写历史路径分隔符。
+                    del fields["文件路径"]
+                else:
+                    fields["文件路径"] = ws.asset_file_path(fields["文件路径"])
+            if not fields:
+                continue
+            changes[name] = (rid, fields)
+
+        for name, (rid, fields) in changes.items():
             if rid:
                 self.update_record(table_id, rid, fields)
             else:
-                self.create_record(table_id, fields)
-        print(f"  资产库已同步 {len(rows)} 条")
+                self.create_record(table_id, {"名称": name, **fields})
+        print(f"  资产库已同步 {len(changes)} 条")
 
     def pull_voices(self, ws) -> list[dict]:
         """从飞书音色库拉取到本地 voices.json，返回音色列表。"""
@@ -964,20 +887,22 @@ class FeishuBitable:
             tables["剧本表"] = tables["剧集表"]
         plan["table_ids"] = tables
 
-        for tname in ("剧本表", "场景库"):
-            tid = tables.get(tname)
-            if not tid:
-                continue
-            resp = requests.get(self._api(f"{base}/tables/{tid}/fields"), headers=h, timeout=15)
-            resp.raise_for_status()
-            have = {f["field_name"] for f in resp.json().get("data", {}).get("items", [])}
-            missing = [fd for fd in self.TABLE_SCHEMA[tname]["fields"]
-                       if fd["field_name"] not in have]
-            if missing:
-                plan["add_fields"][tname] = missing
-
         tid = tables.get("剧本表")
-        if tid:
+        if not tid:
+            return plan
+        resp = requests.get(self._api(f"{base}/tables/{tid}/fields"), headers=h, timeout=15)
+        resp.raise_for_status()
+        data = resp.json()
+        if data.get("code") != 0:
+            raise RuntimeError(f"读取剧本表字段失败: {data.get('msg')}")
+        have = {f["field_name"] for f in data["data"]["items"]}
+        missing = [fd for fd in self.TABLE_SCHEMA["剧本表"]["fields"]
+                   if fd["field_name"] not in have]
+        if missing:
+            plan["add_fields"]["剧本表"] = missing
+
+        # 只有旧「剧集表」且确有旧字段时才迁移小说，正常剧本不能被清空。
+        if plan["rename"] and "小说内容" in have:
             for rec in self.list_records(tid):
                 f = rec.get("fields", {})
                 if _text_val(f.get("初版剧本")) and not _text_val(f.get("小说内容")):
@@ -1029,6 +954,8 @@ class FeishuBitable:
                     ur.raise_for_status()
                     print("  已补状态选项: 待转剧本")
 
+            if not plan["rename"] or not plan["move_rows"]:
+                return
             moved = 0
             for rec in self.list_records(tid):
                 f = rec.get("fields", {})
