@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """分镜设计稿的结构、时长、资产、对白与镜头校验，格式见主文件第 16 节。
 
-python3 check_segment_prompt.py 设计稿.txt --target 15 --json
+python3 check_segment_prompt.py design.txt --script script.md --target 15 --json
 """
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import runpy
 import sys
 from pathlib import Path
 
@@ -429,9 +430,62 @@ def check(segs: list[dict], target: float, expected_total: float | None = None) 
     return errors, notes
 
 
+def compare_script(segs: list[dict], path: Path) -> list[str]:
+    """对照原剧本的发声和屏幕文字，动作与音效仍由导演按场复核。"""
+    # 与编剧共用解析器，避免两处对同一行的说话人、注释或字幕有不同解释。
+    writer = Path(__file__).resolve().parents[2] / "novel-to-drama/scripts/check_script.py"
+    try:
+        report = runpy.run_path(str(writer))["parse"](path)
+    except (OSError, UnicodeError) as exc:
+        return [f"无法读取剧本或编剧检查器：{exc}"]
+    if not report.scenes:
+        return ["剧本未识别到场次，请提供对应集的常规剧本或旧切镜头稿"]
+    if report.errors:
+        return [f"剧本第 {i.line} 行：{i.message}" for i in report.errors]
+
+    errors = []
+    # 一句可拆到多镜。每镜必须接上原句余文，不能把甲的尾字挪给乙或吞并下一句。
+    expected = iter(enumerate(report.speech, 1))
+    current = next(expected, None)
+    for seg in segs:
+        for shot in seg["shots"]:
+            for line in shot["dlg"]:
+                at = f"第{seg['no']:02d}段镜头{shot['no']:02d}"
+                if current is None:
+                    errors.append(f"{at} 多出发声：{line['text']}")
+                    continue
+                index, (name, remaining, is_os) = current
+                speaker = BODY_ASSET_RE.search(line["who"])
+                text = line["text"].removeprefix("「").removesuffix("」")
+                if not speaker or speaker[1] != name:
+                    errors.append(f"{at} 第{index}句说话人应为【{name}】")
+                delivery = BODY_ASSET_RE.sub("", line["who"])
+                if is_os != ("内心独白" in delivery or bool(re.search(r"\bOS\b", delivery, re.I))):
+                    errors.append(f"{at} 第{index}句内心独白标记与剧本不符")
+                if not text or not remaining.startswith(text):
+                    errors.append(f"{at} 第{index}句台词不符，应接「{remaining}」，实际「{text}」")
+                    return errors  # 已失去对齐位置，避免后续连锁误报
+                remaining = remaining[len(text):]
+                current = (index, (name, remaining, is_os)) if remaining else next(expected, None)
+    if current:
+        index, (name, remaining, _) = current
+        errors.append(f"剧本第{index}句发声未完成：【{name}】「{remaining}」")
+
+    # 只查画面正文，不能让同字的读信声、标题、资产说明代替实际亮屏。
+    # 一次性迭代，后续字幕只能使用前一条之后出现的文字。
+    visible = (text for seg in segs for shot in seg["shots"]
+               for text in re.findall(r"「([^」]*)」", shot["body"]))
+    for index, text in enumerate(report.screen_texts, 1):
+        if text not in visible:
+            errors.append(f"第{index}条屏幕文字缺失、改字或顺序不符：「{text}」")
+            break
+    return errors
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("path")
+    ap.add_argument("--script", type=Path, help="直接核对同集剧本的台词、说话人、OS 和屏幕文字")
     ap.add_argument("--target", type=float, default=SEG_MAX)
     ap.add_argument("--total", type=float, help="已确定的全片秒数，省略时只统计")
     ap.add_argument("--json", action="store_true")
@@ -440,6 +494,8 @@ def main() -> int:
     text = Path(args.path).read_text(encoding="utf-8-sig")
     segs = parse(text)
     errors, notes = check(segs, args.target, args.total)
+    if args.script:
+        errors.extend(compare_script(segs, args.script))
 
     total = sum(s["dur"] for s in segs)
     shots = sum(len(s["shots"]) for s in segs)

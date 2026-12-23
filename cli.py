@@ -383,6 +383,13 @@ def _generate_asset_lib(ws, asset, lib):
     prompt = ap.build(kind, desc)
 
     final_prompt, ref_images, _, _, _ = ws.expand_prompt(prompt, skip_self=("资产库", asset["name"]))
+    if kind == "场景":
+        from vomin.scene_review import scene_sources
+        ref_images, directions = scene_sources(ws, asset["name"], lib, ref_images)
+        if directions:
+            for i, source in enumerate(ref_images, 1):
+                print(f"  参考图{i}: {ws.rel(source)}")
+            final_prompt = "\n".join([*directions, final_prompt])
     final_prompt = _apply_global_style(ws, final_prompt)
 
     model = ws.config.get("ark", {}).get("image_model", "doubao-seedream-5-0-flash-260915")
@@ -668,6 +675,18 @@ def _generate_shot(ws, shot, *, tts_only=False, video_cfg: dict | None = None):
 
     # 超档位上限的段先拦下（在配音/出片之前，避免白花钱）
     if not tts_only:
+        # 批量排队期间可能换图，提交本段前用新实例重读文件指纹。
+        from vomin.scene_review import SceneReview
+        try:
+            review = SceneReview(ws)
+        except (OSError, ValueError) as exc:
+            sys.exit(f"无法核实当前资产：{exc}")
+        issues = _preflight_shots(ws, [shot], review=review)
+        if issues:
+            sys.exit("已阻止生成视频：\n" + "\n".join(issues))
+        snapshot = review.data["shots"].get(shot["shot_id"])
+        if snapshot:
+            shot["scene_version"] = snapshot["version"]
         span = _timeline_span(shot)
         if span is not None and span > video_cfg["max_seconds"]:
             print(f"  跳过: 本段 {span:g} 秒超过 {video_cfg['label']} 单段上限 "
@@ -737,7 +756,12 @@ def _generate_shot(ws, shot, *, tts_only=False, video_cfg: dict | None = None):
 
         for img_path in all_refs:
             with open(img_path, "rb") as imgf:
-                img_b64 = b64.b64encode(imgf.read()).decode()
+                image_data = imgf.read()
+            if snapshot:
+                import hashlib
+                if hashlib.sha256(image_data).hexdigest() != review.hashes.get(img_path):
+                    sys.exit(f"复核后图片发生变化，已阻止生成视频：{ws.rel(img_path)}")
+            img_b64 = b64.b64encode(image_data).decode()
             ext = os.path.splitext(img_path)[1].lstrip(".").lower() or "png"
             mime = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp", "gif": "image/gif", "bmp": "image/bmp"}.get(ext, "image/png")
             content.append({
@@ -815,35 +839,96 @@ def _generate_shot(ws, shot, *, tts_only=False, video_cfg: dict | None = None):
     ws.save_segment_state(shot)
 
 
-def _preflight_shots(ws, shots) -> list[str]:
-    """逐个分镜校验资产引用，返回问题列表。"""
+def _preflight_shots(ws, shots, *, review=None) -> list[str]:
+    """每个生成入口在消费预算前执行相同的文件与空间复核。"""
+    from vomin.scene_review import SceneReview
     from vomin.segments import segment_problems
 
+    try:
+        review = review or SceneReview(ws)
+    except (OSError, ValueError) as exc:
+        return [f"场景复核文件读取失败：{exc}"]
     problems = []
     for shot in shots:
-        for p in segment_problems(shot) + ws.validate_asset_refs(shot["prompt"]):
+        issues = segment_problems(shot) + ws.validate_asset_refs(shot["prompt"])
+        if not issues:
+            try:
+                issues.extend(review.check(shot))
+            except (OSError, ValueError) as exc:
+                issues.append(str(exc))
+        for p in issues:
             problems.append(f"{shot.get('shot_id', '?')}: {p}")
     return problems
 
 
-def cmd_preflight(args):
-    """生产态前置校验：分镜引用的角色图/场景图是否真的存在且格式正确。"""
-    from vomin.workspace import Workspace
-
-    ws = resolve_workspace(args.workspace)
-    shots = _segments(ws, episode=args.episode)
+def _review_targets(ws, args):
+    """文字稿可离线试检，正式生成仍只接受剧本表。"""
+    from pathlib import Path
+    from vomin.segments import split_design
+    episode, sid = getattr(args, "episode", None), getattr(args, "shot", None)
+    if getattr(args, "design", None):
+        if episode is None:
+            sys.exit("--design 须同时指定 --episode")
+        try:
+            shots = split_design(episode, Path(args.design).read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError) as exc:
+            sys.exit(f"本地分镜读取失败：{exc}")
+    else:
+        if sid and episode is None:
+            return _segments(ws, shot_id=sid)
+        shots = _segments(ws, episode=episode)
+    if sid:
+        shots = [s for s in shots if s["shot_id"] == sid]
     if not shots:
-        sys.exit("剧本表里没有可用的分镜设计稿")
-    print(f"分镜设计稿预检：{len(shots)} 段")
+        sys.exit("找不到匹配的分镜设计稿或段号")
+    return shots
+
+
+def cmd_scene_review(args):
+    """显式建立本地待核记录，不能代替看图，不能自动签发通过。"""
+    from vomin.scene_review import SceneReview, REVIEWS
+    ws = resolve_workspace(args.workspace)
+    try:
+        review = SceneReview(ws)
+        if args.link:
+            if args.episode is not None or args.design or args.shot:
+                sys.exit("--link 单独准备一组原图复核，不兼用集号或段号")
+            review.prepare_link(args.link)
+        else:
+            for shot in _review_targets(ws, args):
+                issues = review.check(shot, prepare=True)
+                item = review.data["shots"].get(shot["shot_id"])
+                if item:
+                    print(f"{shot['shot_id']} 调度{item['result']} 主场景 {item['main']} "
+                          f"关联 {item['visible']} 仅核对 {item['check_only']}")
+                for issue in issues:
+                    print(f"  {shot['shot_id']} {issue}")
+        review.save_pending()
+    except (OSError, ValueError) as exc:
+        sys.exit(f"无法准备空间复核：{exc}")
+    print(f"本地 {REVIEWS} 已准备。核对原图后填写结论和依据，再运行 preflight。")
+
+
+def cmd_preflight(args):
+    ws = resolve_workspace(args.workspace)
+    shots = _review_targets(ws, args)
+    source = "本地试稿" if getattr(args, "design", None) else "剧本表"
+    print(f"{source}分镜设计稿预检：{len(shots)} 段")
     _guard_segment_length(shots, _video_model_cfg(ws))
     problems = _preflight_shots(ws, shots)
     if problems:
+        blocked = {p.partition(": ")[0] for p in problems}
+        if blocked <= {s["shot_id"] for s in shots}:
+            passed = [s["shot_id"] for s in shots if s["shot_id"] not in blocked]
+            print(f"通过 {len(passed)} 段，受阻 {len(blocked)} 段")
+            if passed:
+                print("通过段：" + "、".join(passed))
         print(f"\n✗ 未通过 {len(problems)} 项：")
         for p in problems:
             print(f"  - {p}")
         print("\n预览可以继续，但禁止调用模型生成视频。")
         sys.exit(1)
-    print("✓ 全部资产就绪，可进入生成")
+    print("✓ 时码、素材引用与所需空间复核记录有效。未进行自动识图或成片验收。")
 
 
 def cmd_generate(args):
@@ -861,6 +946,10 @@ def cmd_generate(args):
         kind, target_id = parts
 
         if kind == "资产库":
+            try:
+                ws.require_review_sources()
+            except ValueError as exc:
+                sys.exit(str(exc))
             lib = ws.load_assets_lib()
             targets = [a for a in lib if a["name"] == target_id] or \
                       [a for a in lib if target_id in a["name"]]
@@ -869,7 +958,10 @@ def cmd_generate(args):
                 sys.exit(1)
             for a in targets:
                 print(f"=== 生成资产: {a['name']}（{a['kind']}）===")
-                _generate_asset_lib(ws, a, lib)
+                try:
+                    _generate_asset_lib(ws, a, lib)
+                except (ValueError, OSError) as exc:
+                    sys.exit(f"资产生成中止：{exc}")
 
         elif kind == "分镜段":
             shot = _segments(ws, shot_id=target_id)[0]
@@ -909,6 +1001,9 @@ def cmd_generate(args):
             sys.exit(1)
     else:
         shots = _segments(ws, episode=args.episode)
+        stale = [s["shot_id"] for s in shots if s.get("status") == "待复核"]
+        if stale:
+            print("以下旧成片依赖已变或复核失效，保留原文件，未加入批量生成：" + "、".join(stale))
         pending = [s for s in shots if s.get("status") in ("待生成", "返工")]
         if not pending:
             print("没有待生成的分镜")
@@ -1216,9 +1311,7 @@ def cmd_read(args):
 def cmd_expand(args):
     from vomin.workspace import Workspace
     ws = resolve_workspace(args.workspace)
-    targets = _segments(ws, shot_id=args.shot)
-    if not targets:
-        sys.exit("剧本表里没有可用的分镜设计稿")
+    targets = _review_targets(ws, args)
 
     global_prompt_raw = ws.get_global_prompt()
     global_refs = ws.get_global_ref_images()
@@ -1342,9 +1435,9 @@ def main():
     p_gen.add_argument("--target", help="指定生成目标，格式: 资产库:名 / 分镜段:ep01_p01 / 生图工作台:任务名或all")
     p_gen.add_argument("--tts-only", action="store_true", help="分镜只生成配音，不生成视频（省钱）")
 
-    p_pre = sub.add_parser("preflight", help="生产态前置校验：分镜引用的资产是否真的就绪")
-    p_pre.add_argument("workspace", help="workspace 目录路径")
-    p_pre.add_argument("--episode", type=int, default=None, help="只校验指定集")
+    p_pre = sub.add_parser("preflight", help="只读检查时码、资产和空间复核记录")
+    p_scene = sub.add_parser("scene-review", help="为新增或变更的场景、分镜准备本地待核记录")
+    p_scene.add_argument("--link", help="仅准备指定场景关系的原图复核")
     p_push = sub.add_parser("push", help="同步资产库、剧本设定和剧本表到飞书")
     p_push.add_argument("workspace", help="workspace 目录路径")
 
@@ -1355,8 +1448,11 @@ def main():
     p_wb.add_argument("workspace", help="workspace 目录路径或飞书 URL")
 
     p_expand = sub.add_parser("expand", help="预览提示词模板展开结果")
-    p_expand.add_argument("workspace", help="workspace 目录路径")
-    p_expand.add_argument("--shot", help="只看指定分镜段，如 ep01_p01")
+    for subparser in (p_pre, p_scene, p_expand):
+        subparser.add_argument("workspace", help="workspace 目录路径")
+        subparser.add_argument("--episode", type=int, help="限定集号")
+        subparser.add_argument("--shot", help="限定段号，如 ep01_p01")
+        subparser.add_argument("--design", help="本地试稿路径，配合 --episode，不写飞书")
 
     p_write = sub.add_parser("write", help="写入数据到指定表（JSON upsert）")
     p_write.add_argument("workspace", help="workspace 目录路径")
@@ -1391,6 +1487,7 @@ def main():
     args = parser.parse_args()
     {"init": cmd_init, "init-from-url": cmd_init_from_url,
      "status": cmd_status, "generate": cmd_generate, "preflight": cmd_preflight,
+     "scene-review": cmd_scene_review,
      "workbench": cmd_workbench,
      "push": cmd_push, "pull": cmd_pull, "expand": cmd_expand,
      "write": cmd_write, "read": cmd_read,

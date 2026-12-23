@@ -51,6 +51,23 @@ class Workspace:
             self._cache.pop(key, None)
         else:
             self._cache.clear()
+        self._review_sources_loaded = False
+
+    def require_review_sources(self):
+        """复核和生成使用本次命令的线上资产与全局设定。不可静默降级到旧路径。"""
+        if not self.feishu:
+            if self.config.get("feishu", {}).get("app_token"):
+                raise ValueError("无法连接已绑定的飞书项目，不能核实当前资产")
+            return
+        if getattr(self, "_review_sources_loaded", False):
+            return
+        try:
+            library = self.feishu.pull_assets_lib(self)
+            settings = self.feishu.pull_settings(self)
+        except Exception as exc:
+            raise ValueError(f"飞书资产或剧本设定读取失败，不能用旧缓存复核：{exc}") from exc
+        self._cache.update(assets_lib=library, settings=settings)
+        self._review_sources_loaded = True
 
     def abs(self, rel_path: str) -> str:
         """旧记录可混用两种分隔符。仅在解析项目相对路径时转换，不改原始字段。"""
@@ -119,6 +136,7 @@ class Workspace:
             episodes = self.load_episodes()
         state = self.load_json("generation_state.json") or {}
         segments = []
+        review = None
         seen = set()
         for row in episodes:
             design = (row.get("分镜设计稿") or "").strip()
@@ -134,10 +152,21 @@ class Workspace:
                 previous = state.get(segment["shot_id"], {})
                 if previous.get("version") == self._segment_version(segment):
                     segment.update({k: previous[k] for k in self._STATE_KEYS if k in previous})
+                    if segment.get("video_path") and (previous.get("scene_version") or "场景：" in segment["prompt"]):
+                        # 保留旧成片供比对，避免沿用审核结论或自动重跑收费任务。
+                        from .scene_review import SceneReview
+                        try:
+                            review = review or SceneReview(self)
+                            problems = review.check(segment)
+                            current = review.data["shots"].get(segment["shot_id"], {}).get("version")
+                            if problems or not current or previous.get("scene_version") != current:
+                                segment["status"] = "待复核"
+                        except (OSError, ValueError):
+                            segment["status"] = "待复核"
                 segments.append(segment)
         return sorted(segments, key=lambda s: s["episode"])
 
-    _STATE_KEYS = ("status", "task_id", "video_path", "audio_path", "notes")
+    _STATE_KEYS = ("status", "task_id", "video_path", "audio_path", "notes", "scene_version")
 
     @staticmethod
     def _segment_version(segment: dict) -> str:

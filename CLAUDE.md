@@ -44,7 +44,7 @@ python cli.py workbench <WS>
 | drama-asset-extraction | `skills/drama-asset-extraction/SKILL.md` | 抽资产、抽角色、抽场景、抽道具、资产描述 |
 | drama-director-design | `skills/drama-director-design/SKILL.md` | 分镜设计稿、剧集分段、剧本转提示词、资产绑定、拆分镜、分镜脚本、视频提示词、逐镜自检 |
 
-分镜只维护在剧本表的 `分镜设计稿` 字段，每集一份。预览、预检、出片都从段头解析。设计稿写回和付费生成分别确认。
+剧本表每集维护两份正式稿件。`初版剧本` 存常规剧本，导演内部拆镜后把 AI 提示词写入 `分镜设计稿`。旧切镜头稿兼容读取，需要时可单独导出。预览、预检、出片都从段头解析。设计稿写回和付费生成分别确认。
 
 ## 使用规则
 

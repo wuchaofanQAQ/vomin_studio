@@ -1,22 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""novel-to-drama 格式合同检查器（Step A 常规剧本 / Step B 切镜头版）。
+"""常规剧本格式检查，兼容存量切镜头稿和可选审镜导出。
 
-只查“下游能不能稳定读取”和“有没有越界”，不评价戏好不好。
+    python check_script.py drafts/ep01/script.md --mode plain
+    python check_script.py review.md --mode cut --compare drafts/ep01/script.md
 
-用法：
-    # Step A 常规剧本
-    python check_script.py drafts/ep01_script_plain.md --mode plain
-
-    # Step B 切镜头版，并对照 Step A 检查台词有没有被改动
-    python check_script.py drafts/ep01_script.md --mode cut --compare drafts/ep01_script_plain.md
-
-    # 自动判断（出现「切镜头，」行 → cut）
-    python check_script.py drafts/ep01_script.md
-
-退出码：
-    0  没有错误（--strict 下警告也算错误）
-    1  有错误
+省略 --mode 按内容识别。失败退出码为 1，--strict 将提醒也计为错误。
 """
 
 from __future__ import annotations
@@ -36,13 +25,13 @@ SHOT_SIZES = (
 )
 SHOT_SIZE_RE = re.compile("|".join(sorted(SHOT_SIZES, key=len, reverse=True)))
 
-# Step A 里出现就是越界（Step B 才允许写镜头）
+# 常规剧本只写事件与动作，拍法由导演决定。
 CAMERA_WORDS = (
     "景别", "近景", "中景", "全景", "特写", "机位", "运镜", "焦段",
     "分镜", "提示词", "资产库：", "切镜头",
 )
 
-# Step B 里出现就是抢 B1 的活
+# 可选审镜稿不附模型参数。
 CUT_FORBIDDEN = (
     (re.compile(r"\d{1,2}\s*[:：]\s*\d{2}"), "时间码（时间码归 B1 分镜）"),
     (re.compile(r"ep\d{1,2}_p\d{1,2}", re.I), "分镜段号（段号归 B1 分镜）"),
@@ -106,7 +95,7 @@ class Scene:
     people: str = ""
     note: str = ""
     estimate: float | None = None
-    actions: int = 0          # Step A 的 △ 行
+    actions: int = 0          # 常规剧本的 △ 行
     shots: list[Shot] = field(default_factory=list)
     dialogues: int = 0
     os_lines: int = 0
@@ -134,6 +123,9 @@ class Report:
     issues: list[Issue] = field(default_factory=list)
     total_chars: int = 0
     ended: bool = False
+    # 顺序保留重复台词和重复屏幕字，供分镜校验与可选审镜导出共用。
+    speech: list[tuple[str, str, bool]] = field(default_factory=list)  # 人名、原话、是否 OS
+    screen_texts: list[str] = field(default_factory=list)
 
     def error(self, line: int, message: str) -> None:
         self.issues.append(Issue("error", line, message))
@@ -194,7 +186,7 @@ def _split_scene_head(text: str) -> tuple[str, str, str, str] | None:
 def detect_mode(path: Path) -> str:
     text = path.read_text(encoding="utf-8-sig")
     for raw in text.splitlines():
-        if "切镜头" in raw.strip():
+        if SHOT_RE.match(raw.strip()):
             return "cut"
     return "plain"
 
@@ -311,11 +303,13 @@ def parse(path: Path, mode: str = "auto") -> Report:
             continue
 
         # 切镜头行形态：先查「是不是独立成行」
-        if "切镜头" in stripped:
+        if "切镜头" in stripped and not (
+            DIALOGUE_NO_PAREN_RE.match(stripped) or SUBTITLE_RE.match(stripped)
+        ):
             if mode == "plain":
                 report.error(
                     idx,
-                    "这行属于 Step B（切镜头版），Step A 不许写镜头；把它留到切镜头版",
+                    "常规剧本用 △ 写可见动作，镜头设计交给导演",
                 )
                 continue
             if not stripped.startswith("切镜头"):
@@ -329,7 +323,7 @@ def parse(path: Path, mode: str = "auto") -> Report:
                 report.error(idx, "一行只能写一个「切镜头」：新镜头请换行另起")
                 continue
 
-        # 切镜头行（Step B）
+        # 切镜头行（切镜头导出）
         m = SHOT_RE.match(stripped)
         if m:
             body = m.group(2).strip()
@@ -377,7 +371,7 @@ def parse(path: Path, mode: str = "auto") -> Report:
                         )
             continue
 
-        # Step A 的动作行
+        # 常规剧本的动作行
         if stripped.startswith("△"):
             if mode == "cut":
                 report.error(idx, "切镜头版不写 △ 行，把动作写进「切镜头，…」")
@@ -389,7 +383,7 @@ def parse(path: Path, mode: str = "auto") -> Report:
             last_content_type = "action"
             for word in CAMERA_WORDS:
                 if word in body:
-                    report.warn(idx, f"动作行里出现镜头/越界词「{word}」；镜头交给 Step B")
+                    report.warn(idx, f"动作行里出现镜头/越界词「{word}」；拍法交给导演")
                     break
             continue
 
@@ -398,6 +392,7 @@ def parse(path: Path, mode: str = "auto") -> Report:
         if m:
             if mode == "cut" and not scene.shots:
                 report.warn(idx, "字幕出现在本场第一个镜头之前；确认它归属哪一镜")
+            report.screen_texts.append(m.group(1).strip())
             scene.subtitles += 1
             last_content_type = "subtitle"
             continue
@@ -416,6 +411,7 @@ def parse(path: Path, mode: str = "auto") -> Report:
             scene.dialogues += 1
             scene.dialogue_chars += len(re.sub(r"\s+", "", body))
             is_os = "OS" in how.upper()
+            report.speech.append((speaker, body, is_os))
             if is_os:
                 scene.os_lines += 1
                 if last_content_type == "os":
@@ -437,6 +433,7 @@ def parse(path: Path, mode: str = "auto") -> Report:
         m = DIALOGUE_NO_PAREN_RE.match(stripped)
         if m:
             speaker, body = m.group(1).strip(), m.group(2)
+            report.speech.append((speaker, body, False))
             scene.dialogues += 1
             scene.dialogue_chars += len(re.sub(r"\s+", "", body))
             if not speaker:
@@ -510,7 +507,7 @@ def validate(report: Report, *, excerpt: bool = False) -> None:
         if not report.locks:
             report.warn(0, "切镜头版没有「强制一致：」清单；确认真的没有要锁的道具细节")
     elif report.locks:
-        report.warn(0, "「强制一致」只用于切镜头版；Step A 不需要")
+        report.warn(0, "「强制一致」只用于切镜头版；常规剧本无需此项")
 
     for scene in report.scenes:
         label = f"第 {scene.number} 场（{scene.location}）"
@@ -548,35 +545,8 @@ def _scene_signature(report: Report) -> list[tuple[str, str, str, str]]:
     return [(s.number, s.kind, s.location, s.time) for s in report.scenes]
 
 
-def _dialogue_signature(report: Report, path: Path) -> list[tuple[str, str]]:
-    from difflib import SequenceMatcher  # noqa: F401  (仅用于未来扩展)
-
-    rows: list[tuple[str, str]] = []
-    for raw in path.read_text(encoding="utf-8-sig").splitlines():
-        stripped = raw.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        m = DIALOGUE_RE.match(stripped)
-        if m:
-            rows.append((m.group(1).strip(), m.group(3).strip()))
-            continue
-        m = DIALOGUE_NO_PAREN_RE.match(stripped)
-        if m:
-            rows.append((m.group(1).strip(), m.group(2).strip()))
-    return rows
-
-
-def _subtitle_signature(path: Path) -> list[str]:
-    rows: list[str] = []
-    for raw in path.read_text(encoding="utf-8-sig").splitlines():
-        m = SUBTITLE_RE.match(raw.strip())
-        if m:
-            rows.append(m.group(1).strip())
-    return rows
-
-
 def compare(main: Report, other_path: Path) -> list[Issue]:
-    """比对 Step B 与 Step A：场头、台词、字幕必须一致。"""
+    """对照常规剧本核实审镜稿的场头、台词、独白标记与字幕。"""
     issues: list[Issue] = []
     other = parse(other_path, "auto")
 
@@ -586,37 +556,37 @@ def compare(main: Report, other_path: Path) -> list[Issue]:
         issues.append(Issue(
             "error", 0,
             f"场头与 {other_path.name} 不一致：那份 {len(sig_a)} 场，这份 {len(sig_b)} 场；"
-            "Step B 不许改场序/场数/地点/时间",
+            "导出时保留场序、场数、地点和时间",
         ))
         for i, (a, b) in enumerate(zip(sig_a, sig_b), start=1):
             if a != b:
                 issues.append(Issue("error", 0, f"第 {i} 场：{a} ≠ {b}"))
 
-    dia_a = _dialogue_signature(other, other_path)
-    dia_b = _dialogue_signature(main, main.path)
+    dia_a = other.speech
+    dia_b = main.speech
     if len(dia_a) != len(dia_b):
         issues.append(Issue(
             "error", 0,
             f"台词句数与 {other_path.name} 不一致：{len(dia_a)} → {len(dia_b)}；"
-            "Step B 不许增删台词",
+            "导出时不能增删台词",
         ))
     for i, (a, b) in enumerate(zip(dia_a, dia_b), start=1):
-        if a != b:
+        if a[:2] == b[:2] and a[2] != b[2]:
+            issues.append(Issue("error", 0, f"第 {i} 句台词的 OS 标记被改动"))
+        elif a != b:
             issues.append(Issue(
                 "error", 0,
                 f"第 {i} 句台词被改动：「{a[0]}：{a[1][:20]}」→「{b[0]}：{b[1][:20]}」",
             ))
 
-    sub_a = _subtitle_signature(other_path)
-    sub_b = _subtitle_signature(main.path)
-    if sub_a != sub_b:
-        issues.append(Issue("error", 0, "字幕文本与 Step A 不一致（屏幕字是内容，不许改字）"))
+    if other.screen_texts != main.screen_texts:
+        issues.append(Issue("error", 0, "字幕文本与常规剧本不一致（屏幕字是内容，不许改字）"))
 
     return issues
 
 
 def print_report(report: Report, show_stats: bool) -> None:
-    mode_label = "Step B 切镜头版" if report.mode == "cut" else "Step A 常规剧本"
+    mode_label = "可选切镜头版" if report.mode == "cut" else "常规剧本"
     print(f"\n== 合同检查（{mode_label}）：{report.path}")
     print(
         f"   剧名：{report.title or '（缺）'}\n"
@@ -708,11 +678,11 @@ def main() -> int:
     parser.add_argument("script", type=Path, help="剧本文件路径（.md/.txt）")
     parser.add_argument(
         "--mode", choices=("auto", "plain", "cut"), default="auto",
-        help="plain=Step A 常规剧本，cut=Step B 切镜头版，默认按内容自动判断",
+        help="plain=常规剧本，cut=可选切镜头版，默认按内容自动判断",
     )
     parser.add_argument(
         "--compare", type=Path, default=None,
-        help="Step B 对照的 Step A 文件：检查场头/台词/字幕有没有被改动",
+        help="可选导出对照的常规剧本：检查场头/台词/字幕有没有被改动",
     )
     parser.add_argument("--excerpt", action="store_true",
                         help="片段试写，仅跳过整集抬头、60~120 秒范围和片尾检查")
