@@ -34,8 +34,10 @@ python cli.py init "D:\my_dramas\剧名" --name "剧名"
 # 读取指定表当前数据（JSON 输出到 stdout）
 python cli.py read <workspace> --table 剧本设定
 python cli.py read <workspace> --table 资产库
+python cli.py read <workspace> --table 音色库
 
-# 分镜只读剧本表的定稿和分镜设计稿
+# 分镜读同一行的剧本、分镜设计稿与分镜元数据。只将正文发给模型
+python cli.py migrate-schema "$WS" --metadata-only --dry-run
 python cli.py read <workspace> --table 剧本表 --episode 5
 # 小说仅供编剧和资产提取按需取用
 python cli.py read <workspace> --table 小说表 --chapter 1,2
@@ -46,9 +48,21 @@ python cli.py read <workspace> --table 素材库
 python cli.py read <workspace> --table 剧本表
 ```
 
+## 角色样音
+
+从 `python cli.py voice "$WS" prepare --role "陈诚" --dry-run` 预览样句。实际生成由 [角色样音 Skill](../../drama-voice-generation/SKILL.md) 调用 Sound，`receive` 接收结果，`listen` 提供试听，`review` 记录用户选择，`publish` 预览回填，`publish --confirm` 才写入并回读，`bind` 另存分镜。全部参数见 `python cli.py voice "$WS" --help`。
+
+## 剧本文字复核
+
+从 `python cli.py review "$WS" --episode "$N" --json` 查当前进度。加 `--prepare` 只在本机更新待核清单，剧本阶段加 `--script-only`。详细步骤见[整集文字复核](episode-review.md)。分镜写回和生成前自动重查完整稿件。
+
 ## 写数据（✏️ 需确认）
 
 ```bash
+# 同步已确认的声音档案。按音色ID新增，跳过完全一致的记录，出现冲突时停止。
+python cli.py write "$WS" --table 音色库 --data "@$WS/voice_profiles.json"
+python cli.py read "$WS" --table 音色库
+
 # JSON 字符串直接写入（upsert：按 match key 更新已有/插入新增）
 python cli.py write <workspace> --table 资产库 --data '[{"name":"林砚","kind":"角色","description":"..."}]'
 
@@ -97,7 +111,7 @@ python cli.py generate <workspace> --episode 1
 python cli.py generate <workspace> --target 分镜段:ep01_p01 --tts-only
 ```
 
-锁定区如 `图1 =【张三】  {资产库：张三}`。按顺序收集图片并移除花括号锚点，正文仍用 `【张三】`。具体格式见[导演设计第 16 节](../../drama-director-design/SKILL.md)。
+角色行如 `【张三】外貌设定：{资产库：张三}`。有发声就同一行追加 `，声音设定：{音色库：实际音色ID}` 或声线原文。`expand` 预览图片和参考音频，项目提交时按实际附件顺序展开样音指代，正文仍用 `【张三】`。每段终态后放完整视频尾缀，展开时全局风格置于尾缀前。具体格式见[导演设计第 16 节](../../drama-director-design/SKILL.md)。
 
 出片前会按系统设置档位的单段上限校验设计稿段头时长：`seedance-2.5` ≤ 30 秒、`seedance-2.0-fast` ≤ 15 秒，超长段整批拦下并列出段号，不会静默截断，也不会自动改稿。
 
@@ -118,7 +132,7 @@ python cli.py pull <workspace>
 python cli.py status <workspace> --episode 1
 python cli.py preflight <workspace> --episode 1
 
-# 预览提示词模板展开结果（引用解析后的最终文本 + 参考图/参考视频清单）
+# 预览提示词模板展开结果（引用解析后的最终文本 + 参考图/参考视频/参考音频清单）
 python cli.py expand <workspace>
 python cli.py expand <workspace> --shot ep01_p01
 ```

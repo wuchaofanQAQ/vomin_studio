@@ -16,6 +16,12 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+ROOT = str(Path(__file__).resolve().parents[3])
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+from vomin.performance import action_notes, cue_issues, punctuation_notes
+from vomin.voice import load_profiles, repetition_notes
+
 TIME_WORDS = ("黄昏", "傍晚", "清晨", "深夜", "白天", "晨", "夜", "日")
 
 # 景别：从长到短匹配，避免「大特写」被「特写」先吃掉
@@ -125,6 +131,7 @@ class Report:
     ended: bool = False
     # 顺序保留重复台词和重复屏幕字，供分镜校验与可选审镜导出共用。
     speech: list[tuple[str, str, bool]] = field(default_factory=list)  # 人名、原话、是否 OS
+    readings: list[tuple[str, str, str]] = field(default_factory=list)  # 人名、行号、读法
     screen_texts: list[str] = field(default_factory=list)
 
     def error(self, line: int, message: str) -> None:
@@ -183,18 +190,14 @@ def _split_scene_head(text: str) -> tuple[str, str, str, str] | None:
     return number, kind, location, time_token
 
 
-def detect_mode(path: Path) -> str:
-    text = path.read_text(encoding="utf-8-sig")
-    for raw in text.splitlines():
-        if SHOT_RE.match(raw.strip()):
-            return "cut"
-    return "plain"
-
-
 def parse(path: Path, mode: str = "auto") -> Report:
-    text = path.read_text(encoding="utf-8-sig")
+    return parse_text(path.read_text(encoding="utf-8-sig"), mode, path)
+
+
+def parse_text(text: str, mode: str = "auto", path: Path = Path("script.md")) -> Report:
+    """同一解析器也用于校验实际提交内容，不从同名草稿借用剧本。"""
     if mode == "auto":
-        mode = detect_mode(path)
+        mode = "cut" if any(SHOT_RE.match(raw.strip()) for raw in text.splitlines()) else "plain"
     lines = text.splitlines()
     report = Report(path=path, mode=mode)
 
@@ -381,6 +384,8 @@ def parse(path: Path, mode: str = "auto") -> Report:
                 report.error(idx, "空的动作行（只有 △）")
             scene.actions += 1
             last_content_type = "action"
+            for message in action_notes(body):
+                report.warn(idx, message)
             for word in CAMERA_WORDS:
                 if word in body:
                     report.warn(idx, f"动作行里出现镜头/越界词「{word}」；拍法交给导演")
@@ -412,6 +417,7 @@ def parse(path: Path, mode: str = "auto") -> Report:
             scene.dialogue_chars += len(re.sub(r"\s+", "", body))
             is_os = "OS" in how.upper()
             report.speech.append((speaker, body, is_os))
+            report.readings.append((speaker, f"第{idx}行", how))
             if is_os:
                 scene.os_lines += 1
                 if last_content_type == "os":
@@ -434,6 +440,7 @@ def parse(path: Path, mode: str = "auto") -> Report:
         if m:
             speaker, body = m.group(1).strip(), m.group(2)
             report.speech.append((speaker, body, False))
+            report.readings.append((speaker, f"第{idx}行", ""))
             scene.dialogues += 1
             scene.dialogue_chars += len(re.sub(r"\s+", "", body))
             if not speaker:
@@ -456,7 +463,7 @@ def parse(path: Path, mode: str = "auto") -> Report:
     return report
 
 
-def _validate_episode_header(report: Report) -> None:
+def _validate_episode_header(report: Report, *, require_chapters: bool = True) -> None:
     if not report.title:
         report.error(0, "缺少「剧名：」")
     if not report.episode:
@@ -466,7 +473,10 @@ def _validate_episode_header(report: Report) -> None:
     elif not (4 <= len(report.episode_name) <= 14):
         report.warn(0, f"集名长度 {len(report.episode_name)} 字，建议 4~14 字")
     if not report.source_chapters:
-        report.error(0, "缺少「对应原小说章节：」")
+        if require_chapters or report.source_span:
+            report.error(0, "缺少「对应原小说章节：」")
+        else:
+            report.warn(0, "未标小说章节，请核实本集来自独立成品剧本")
     elif not re.fullmatch(r"\d+(,\d+)*", report.source_chapters):
         report.error(0, f"「对应原小说章节」只能写纯数字、逗号分隔升序，当前：{report.source_chapters}")
     if report.source_span:
@@ -486,9 +496,19 @@ def _validate_episode_header(report: Report) -> None:
         report.error(0, f"预估时长 {report.duration:g} 秒，不在 60~120 秒区间")
 
 
-def validate(report: Report, *, excerpt: bool = False) -> None:
+def validate(report: Report, *, excerpt: bool = False, require_chapters: bool = True) -> None:
+    for name, at, cue in report.readings:
+        for problem in cue_issues(cue):
+            report.warn(0, f"{at}【{name}】{problem}")
+    for message in repetition_notes(report.readings):
+        report.warn(0, message)
+    for message in punctuation_notes(
+        (name, at, text, cue)
+        for (name, text, _), (_, at, cue) in zip(report.speech, report.readings)
+    ):
+        report.warn(0, message)
     if not excerpt:
-        _validate_episode_header(report)
+        _validate_episode_header(report, require_chapters=require_chapters)
     if not report.scenes:
         report.error(0, "没有任何场次")
         return
@@ -688,6 +708,7 @@ def main() -> int:
                         help="片段试写，仅跳过整集抬头、60~120 秒范围和片尾检查")
     parser.add_argument("--strict", action="store_true", help="把警告也当错误")
     parser.add_argument("--stats", action="store_true", help="打印逐场统计")
+    parser.add_argument("--workspace", type=Path, help="按实际发声角色核对 voice_profiles.json")
     args = parser.parse_args()
 
     if not args.script.exists():
@@ -696,6 +717,13 @@ def main() -> int:
 
     report = parse(args.script, args.mode)
     validate(report, excerpt=args.excerpt)
+    if args.workspace:
+        try:
+            profiles = load_profiles(args.workspace) or {}
+            for name in sorted({name for name, _, _ in report.speech} - profiles.keys()):
+                report.error(0, f"【{name}】缺少角色声音档案 voice_profiles.json")
+        except (ValueError, OSError) as exc:
+            report.error(0, f"声音档案读取失败：{exc}")
 
     cmp_issues: list[Issue] = []
     if args.compare:

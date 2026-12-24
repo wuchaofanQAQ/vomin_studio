@@ -12,7 +12,7 @@ from unittest.mock import Mock, patch
 
 import cli
 from vomin.feishu.bitable import FeishuBitable
-from vomin.segments import segment_problems, split_design
+from vomin.segments import inspect_timing, segment_problems, split_design
 from vomin.workspace import Workspace
 
 FIRST = """【第01段｜[0s-8s]｜门口】
@@ -67,6 +67,26 @@ class DesignTests(unittest.TestCase):
             cli._guard_segment_length(split_design(1, FIRST.replace("8s", "16s")),
                                       {"label": "Fast", "slug": "fast", "max_seconds": 15})
 
+    def test_time_grid_is_checked_without_rounding_the_draft(self):
+        valid = FIRST.replace("8s", "13s").replace("[2s-3s]", "[8.5s-12.5s]")
+        valid += "\n[12.5s-13s] 留作剪辑余量，门外风声延续。"
+        self.assertEqual(inspect_timing(valid), ([], 0.5))
+        for bad, msg in (
+            (valid.replace("13s", "13.5s"), "整数秒"),
+            (valid.replace("1.5s", "1.3s"), "0.5 秒"),
+            (valid.replace("[8.5s-12.5s]", "[8.3s-12s]"), "发声时窗 [8.3s-12s]"),
+            (valid.replace("[8.5s-12.5s]", "[8.3s-12.3s]"), "0.5 秒"),
+            (valid.replace("门铃响。", "[0s-1.2s] 门铃响。"), "正文时窗"),
+            (valid.replace("[12.5s-13s]", "[12s-13s]"), "侵入"),
+            (valid.replace("[12.5s-13s]", "[11s-12s]"), "持续到段尾"),
+        ):
+            with self.subTest(msg=msg):
+                seg = split_design(1, bad)[0]
+                self.assertEqual(seg["prompt"], bad)
+                self.assertIn(msg, str(cli._preflight_shots(self.ws, [seg])))
+        quoted = valid.replace("门铃响。", "[0.2s] 门铃响，屏幕写着「[2.1s-3s]」。")
+        self.assertEqual(inspect_timing(quoted), ([], 0.5))
+
     def test_local_state_is_per_text_and_never_a_source(self):
         for shot in self.ws.load_segments():
             self.ws.save_segment_state({**shot, "status": "待审核", "task_id": "t"})
@@ -89,7 +109,7 @@ class DesignTests(unittest.TestCase):
         self.ws.feishu.pull_episodes.return_value = [{"episode": "1", "分镜设计稿": ""}]
         self.assertEqual(self.ws.load_segments(), [])
 
-    def test_write_only_updates_requested_fields(self):
+    def test_incomplete_legacy_design_cannot_overwrite_current_episode(self):
         base = FeishuBitable(app_token="mock")
         self.ws.feishu = base
         self.ws.config["feishu"] = {"tables": {"剧本表": "tbl"}}
@@ -101,8 +121,10 @@ class DesignTests(unittest.TestCase):
         args = SimpleNamespace(workspace=self.ws.root, table="剧本表",
                                data=json.dumps({"episode": 1, "分镜设计稿": FIRST}))
         with patch.object(cli, "resolve_workspace", return_value=self.ws):
-            cli.cmd_write(args)
-        base.update_record.assert_called_once_with("tbl", "a", {"分镜设计稿": FIRST})
+            with self.assertRaises(SystemExit):
+                cli.cmd_write(args)
+            base.update_record.assert_not_called()
+        self.assertEqual(base.list_records.return_value[0]["fields"]["初版剧本"], "手改")
         with self.assertRaises(ValueError):
             base.push_episodes(self.ws, [{"episode": 9, "分镜设计稿": FIRST}])
         base.create_record.assert_not_called()

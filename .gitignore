@@ -11,5 +11,6 @@ build/
 *_env.bak
 generation_state.json
 generation_state.json.tmp
+.voice-auditions/
 
 

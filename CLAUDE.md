@@ -1,6 +1,6 @@
 # Vomin Studio — AI 短剧生产底座
 
-本项目是 AI 短剧生产流水线：6 个 skill + CLI 执行层 + 飞书多维表格。输入为用户上传的小说章节或剧本。
+本项目是 AI 短剧生产流水线：7 个 skill + CLI 执行层 + 飞书多维表格。输入为用户上传的小说章节或剧本。
 
 ## 快速上手
 
@@ -27,6 +27,8 @@ python cli.py workbench <WS>
 
 ## 核心纪律
 
+逐集制稿或中断续审先运行 `python cli.py review "$WS" --episode "$N" --json`。按[整集文字复核](skills/ai-drama-harness/references/episode-review.md)补齐本地逐项原文和判断。只交剧本时加 `--script-only`。有错误或待核项时报告具体缺口，不得把局部检查称为整集完成。文字复核、素材预检、创作者确认分别执行。
+
 写完必须回读飞书：任何 write/push 之后，用 list_records / pull 回读线上数据并与要写的内容比对；只读本地缓存或本地 JSON 不算验收，不一致就重试或报错。
 
 生成必须逐次确认：任何生图 / 生视频 / TTS 调用（含同一资产的**重出、重试、换提示词再跑**）都要先说明「要调几次、大概多少钱」，拿到用户明确同意才执行；发现生成结果不符合要求时，先停下来报告问题并请求授权，不得自行重跑。
@@ -42,9 +44,10 @@ python cli.py workbench <WS>
 | novel-to-drama | `skills/novel-to-drama/SKILL.md` | 小说转剧本、转化小说章节、改编小说 |
 | drama-asset-generation | `skills/drama-asset-generation/SKILL.md` | 出角色 9:16 四视角竖图、场景资料图、道具双视角、特效参考图 |
 | drama-asset-extraction | `skills/drama-asset-extraction/SKILL.md` | 抽资产、抽角色、抽场景、抽道具、资产描述 |
+| drama-voice-generation | `skills/drama-voice-generation/SKILL.md` | 角色样音、试听选声、换声确认、回填音色库、分镜绑定参考音频 |
 | drama-director-design | `skills/drama-director-design/SKILL.md` | 分镜设计稿、剧集分段、剧本转提示词、资产绑定、拆分镜、分镜脚本、视频提示词、逐镜自检 |
 
-剧本表每集维护两份正式稿件。`初版剧本` 存常规剧本，导演内部拆镜后把 AI 提示词写入 `分镜设计稿`。旧切镜头稿兼容读取，需要时可单独导出。预览、预检、出片都从段头解析。设计稿写回和付费生成分别确认。
+剧本表每集维护两份正式稿件。`初版剧本` 存常规剧本，导演内部拆镜后把 AI 提示词写入 `分镜设计稿`。同一行的 `分镜元数据` 单独保存 JSON，记录切点、分段指纹和导演复核重点，不进入模型提示词。旧切镜头稿兼容读取，需要时可单独导出。预览、预检、出片都从段头解析。设计稿写回和付费生成分别确认。
 
 ## 使用规则
 

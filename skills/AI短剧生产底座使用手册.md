@@ -1,6 +1,6 @@
 # AI 短剧生产底座 · 使用手册
 
-6 个 Skill 分工协作。`ai-drama-harness` 负责串联流程和确认范围。每集在飞书剧本表维护两份稿件，**「初版剧本」存常规剧本，「分镜设计稿」存可分段提交的 AI 视频提示词**。按需从任意阶段开始。
+7 个 Skill 分工协作。`ai-drama-harness` 负责串联流程和确认范围。每集在飞书剧本表维护两份稿件，**「初版剧本」存常规剧本，「分镜设计稿」存可分段提交的 AI 视频提示词**。按需从任意阶段开始。
 
 ## 一、从剧本到视频
 
@@ -8,7 +8,8 @@
 2. `drama-asset-generation` 生成参考图。角色为 9:16 竖图，场景为 22:9 资料板，道具为 16:9 双视角图。
 3. `novel-to-drama` 逐集写常规剧本，包含场头、人物、△ 动作、台词、音效和屏幕文字。已有成品剧本可以直接使用。
 4. `drama-asset-extraction` 按本集初版剧本和对应章节核对资产库，复用已有资产，缺图交给资产生图。
-5. `drama-director-design` 先在内部拆镜。按观众需要看清的变化选择切点，结合实际参考图直接编写分镜、对白与时码。审核后按集写入，出片时直接解析该字段。
+5. [drama-voice-generation](drama-voice-generation/SKILL.md) 按需制作角色样音，试听选定后回填音色库。没有样音时分镜可用文字底色。
+6. `drama-director-design` 先在内部拆镜。按观众需要看清的变化选择切点，结合实际参考图直接编写分镜、对白与时码。审核后按集写入，出片时直接解析该字段。
 
 ---
 
@@ -46,6 +47,7 @@ harness 先通读剧本、产出初始化草案给你确认，**确认后才会�
 | 小说章节转剧本 | "小说转剧本 / 把这章改成剧本" | novel-to-drama |
 | 逐集资产提取 | 抽资产、核对本集涉及资产、补角色描述 | drama-asset-extraction |
 | 资产生图 | 资产图提示词、出角色图、四视角、场景资料板、道具双视角 | drama-asset-generation |
+| 角色样音 | 角色试音、试听对比、选定并回填音色库、绑定参考音频 | drama-voice-generation |
 | 分镜设计与自检 | 剧本转提示词、分段、拆分镜、视频提示词、节奏复核 | drama-director-design |
 
 ---
@@ -55,7 +57,7 @@ harness 先通读剧本、产出初始化草案给你确认，**确认后才会�
 - 一章可多集，多章可一集。改编前读原文窗口和上集结尾，按实际取材填写「对应原小说章节」。保留小说表原文。重做剧本后重新核对涉及资产与分镜。
 - 资产提取用剧本确定对象、原文补细节，同名先查资产库，已有可用参考图直接复用。
 - 导演读取本集、相邻集和已有手改稿。使用 `read <路径> --table 剧本表 --episode N --context 1`，按本集涉及资产核对参考图。
-- 每集一条记录。只改分镜时提交 `episode` 与 `分镜设计稿`，回读核对。完整顺序见[编排流程](ai-drama-harness/references/pipeline.md)。
+- 每集一条记录。改分镜时提交 `episode`、`分镜设计稿`、`分镜元数据`，回读核对。完整顺序见[编排流程](ai-drama-harness/references/pipeline.md)。
 
 ---
 
@@ -67,7 +69,7 @@ harness 先通读剧本、产出初始化草案给你确认，**确认后才会�
 |---|---|---|---|
 | 1 | 剧本设定与核心资产 | 对话确认 | 按需建表，写入剧本设定和资产库 |
 | 2 | 角色形象图 | 飞书审核 | 确认/返工 |
-| 3 | 本集分镜设计稿 | 对话确认 | 单改分镜只写该字段。联合更新时列出两份稿件，出片另行确认 |
+| 3 | 本集分镜设计稿 | 对话确认 | 改分镜同写正文和元数据。联合更新时列出两份稿件，出片另行确认 |
 | 4 | 视频成片 | 查看本地视频 | 记录需返工的段号和修改意见 |
 
 - **对话确认**：回复"确认"写入，"修改：意见"只改草案不写入，"重做"重新生成草案
@@ -85,18 +87,28 @@ harness 先通读剧本、产出初始化草案给你确认，**确认后才会�
 |---|---|---|
 | `drafts/ep01/script.md` | 初版剧本（`script`） | 常规剧本，决定剧情、动作、人物关系与原话 |
 | `drafts/ep01/design.txt` | 分镜设计稿 | 导演按场拆镜，确定拍法、声音、读屏、参考图和时码 |
+| `drafts/ep01/design.metadata.json` | 分镜元数据 | 同一行的 JSON 文本，只供剪辑和复核 |
 
 以第一集为例，`EP` 指向项目的 `drafts/ep01` 目录。先运行 `python cli.py config "$WS" --json` 确认档位，以下按 15 秒上限示范。已确定总长时可给后两条命令追加 `--total 90`。
 
 ```bash
 python3 skills/novel-to-drama/scripts/check_script.py "$EP/script.md" --mode plain
-python3 skills/drama-director-design/scripts/check_segment_prompt.py "$EP/design.txt" --script "$EP/script.md" --target 15 --json
+python cli.py read "$WS" --table 音色库
+python3 skills/drama-director-design/scripts/check_segment_prompt.py "$EP/design.txt" --workspace "$WS" --script "$EP/script.md" --target 15 --json
 python3 skills/drama-director-design/scripts/review_timing.py "$EP/design.txt" --timeline
 ```
 
+导演 5.2 增加[单镜表演和动作负荷复核](drama-director-design/references/performance-and-blocking.md)。在检查结果的 `shot_loads` 按镜查看切点前可用时间、发声窗与间隔、人物和机位动作，`--timeline` 显示时间轴和提醒。数值只用于找需要试演的地方。自然语言没有命中时仍须核对实际距离、受力、口型、节奏与遮挡。报告不进入分镜正文或模型请求。
+
 每集核对四项。逐场从剧本追到镜头，再逐镜反查剧情依据。打开实际参考图。按画框与有效时窗检查动作能否完成。快节奏项目累计首次行动反差、核心兑现、最长等待与结尾的秒数。自动检查覆盖说话人、原话、独白标记与屏幕原文，画面、音效和表演仍要人工判断。
 
-历史切镜头稿可按原格式读取，无需改表或批量迁移。需要人工审镜或真人拍摄交接时，按[可选导出格式](novel-to-drama/references/cut-format.md)生成 `review.md`，不回填「初版剧本」。联合写回时同一行只提交 `episode`、`script`、`分镜设计稿`，确认清单后写入，重新读取并逐字核对。
+历史切镜头稿可按原格式读取，无需改表或批量迁移。需要人工审镜或真人拍摄交接时，按[可选导出格式](novel-to-drama/references/cut-format.md)生成 `review.md`，不回填「初版剧本」。联合写回时同一行提交 `episode`、`script`、`分镜设计稿`、`分镜元数据`，确认清单后写入，重新读取并逐字核对。
+
+### 角色试听与选定
+
+可以直接说“用陈诚的声音档案准备一个样音，先让我听”。[样音制作](drama-voice-generation/SKILL.md)由 Sound 生成候选，项目程序保留版本、提供试听并按选定结果回填。先用 `python cli.py voice "$WS" prepare --role "陈诚" --dry-run` 查本次样句和档案。`status` 看本机进度。单独的 CLI 不调用 Sound。
+
+在另一台电脑上使用时同步 `ref/voices/approved/` 下的正式音频。音色库的文件路径指向项目内相对位置。未听过的候选和私有续生成材料留在本机。已发布后用 `python cli.py voice "$WS" bind --design "$SOURCE" --output "$DRAFT"` 另存分镜，再按导演流程检查。LibTV 未接入样音时可加 `--text-voices`。
 
 ### 素材引用
 
@@ -106,15 +118,16 @@ python3 skills/drama-director-design/scripts/review_timing.py "$EP/design.txt" -
 【第01段｜[0s-8s]｜出租屋·门铃响】
 
 【本段资产锁定】
-【参考图映射】图1=【张三】；图2=【出租屋】
 角色：
-图1 =【张三】  {资产库：张三}。
+【张三】外貌设定：{资产库：张三}
 场景：
-图2 =【出租屋】  {资产库：出租屋}。
+【出租屋】  {资产库：出租屋}（主场景。窗边是床，书桌靠右墙）。
 ```
 
-- 正文用 `【张三】` 等名称。图号从 1 开始，顺序与有图条目一致。带图道具同样编号。没有参考图时按导演规则区分现场生成与待补项。
-- 每段从 0 秒、镜头 01 起算。第 1 集第 1 段自动对应 `ep01_p01`。改戏或改词先定稿常规剧本，再复核受影响的分镜。只调拍法、切点或时码时仅改设计稿。
+- 抽角色时同步设计[音色提示词](drama-asset-extraction/references/voice-profiles.md)。本段有台词、心声或画外音时，在对应角色行追加 `，声音设定：{音色库：实际音色ID}`。没有可用样音时写声音底色原句。只有声音就省略外貌。
+- 正文用 `【张三】` 等名称。角色、场景、道具按正式名称和锚点绑定，不依赖 LibTV 画布连线顺序。没有参考图时按导演规则区分现场生成与待补项。
+- 每段终态后完整追加一次[视频尾缀](drama-director-design/assets/video-suffix.txt)。保留人声、现场环境声和动作音效，声音方面只禁 BGM。最后一行是禁止清单。
+- 每段从 0 秒、镜头 01 起算。第 1 集第 1 段自动对应 `ep01_p01`。改戏或改词先定稿常规剧本，再复核受影响的分镜。调整拍法或时码时同步核对[分镜元数据](drama-director-design/references/design-metadata.md)。只改剪辑点可单写元数据，切点不进模型。
 - 先用 `status <路径> --episode 1` 看段号，再用 `expand <路径> --shot ep01_p01` 核对展开后的提示词和参考图。`preflight <路径> --episode 1` 检查时长、镜头衔接和素材文件。
 - 任务 ID、文件路径与状态只保存在本地 `generation_state.json`。视频写入 `ep01/video/`。改稿后仅复用段号及原文都匹配的状态。
 
@@ -141,7 +154,8 @@ python3 skills/drama-director-design/scripts/review_timing.py "$EP/design.txt" -
 | `python cli.py generate <路径> --target 分镜段:ep01_p01 --tts-only` | 仅配音，须已启用 TTS | **是** |
 | `python cli.py generate <路径> --target 生图工作台:all` | 批量生成工作台里所有未完成任务（只填提示词即可） | **是** |
 | `python cli.py workbench <路径>` | 同上；说「生图工作台现在开始工作」时执行 | **是** |
-| `python cli.py preflight <路径> --episode N` | 生产态资产校验（文件存在 + 扩展名与真实格式一致），不过不许调模型 | 否 |
+| `python cli.py review <路径> --episode N --json` | [整集文字复核与续审](ai-drama-harness/references/episode-review.md)，加 `--prepare` 可创建本地待核清单 | 否 |
+| `python cli.py preflight <路径> --episode N` | 核对整集文字、时长、空间及实际素材，未通过禁止生成 | 否 |
 | `python cli.py push <路径>` | 同步本地表数据到飞书，单集改稿用 `write` | **是** |
 | `python cli.py pull <路径>` | 从飞书拉取 | 否 |
 | `python cli.py expand <路径> [--shot ID]` | 预览提示词展开 | 否 |

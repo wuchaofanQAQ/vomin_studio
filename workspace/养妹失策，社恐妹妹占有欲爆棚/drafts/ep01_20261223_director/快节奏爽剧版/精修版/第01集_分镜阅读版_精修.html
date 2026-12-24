@@ -1,0 +1,581 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>我这儿不是民宿 · 第 01 集快节奏精修版</title>
+<style>
+*{box-sizing:border-box}body{background:#f8f7f2;color:#242e32;margin:0;font:16px/1.84 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}nav{position:fixed;width:282px;height:100vh;top:0;left:0;background:#152c30;color:white;overflow:auto;padding:36px 18px}nav small{color:#b0cdc8;padding-left:14px}nav h2{padding:0 14px;margin:4px auto 26px;font-size:23px}nav a{display:flex;align-items:center;gap:12px;text-decoration:none;color:#d0dbd8;padding:8px 13px;font-size:14px;border-radius:5px}nav b{font-weight:500}nav span,nav time,.label time,small,.spec,.label span{font:13px/1.5 ui-monospace,"SF Mono",monospace;font-variant-numeric:tabular-nums}nav span,nav time{color:#96b6b2}nav time{margin-left:auto;font-size:12px}nav a:hover,nav .on{background:#28474a;color:#fff}nav .on span,nav .on time{color:#ffcb94}main{max-width:984px;margin-left:max(282px,calc(50% - 352px));padding:52px clamp(24px,5vw,78px) 15vh}h1,h2,h3,h4,p{margin:0}h1,h2{font-family:"Songti SC",serif;line-height:1.35;font-weight:700}h1{font-size:clamp(30px,4vw,49px);margin:8px 0 16px}small,.spec{color:#647773;letter-spacing:.04em}h2{font-size:31px;margin:6px 0 8px}header small,.label time{color:#a14824;font-weight:600}.track{display:flex;justify-content:space-between;align-items:center;gap:12px}button{appearance:none;border:1px solid #467168;background:transparent;color:#21544f;font-size:14px;font-weight:500;font-family:inherit;cursor:pointer;white-space:nowrap;padding:8px 14px;border-radius:5px}button:hover,button:focus{color:#fff;background:#21544f}section{margin-top:40px;padding-top:27px;border-top:2px solid #23383b;scroll-margin-top:16px}article{display:grid;grid-template-columns:116px minmax(0,1fr);border-top:1px solid #d8dcd6;padding:21px 0;gap:10px}h3{font-size:19px;margin-bottom:6px}h4{color:#33665f;margin-bottom:4px}.label>*{display:block;margin:6px 0;color:#6c7975}details,aside{margin:18px 0;font-size:14px;color:#51645e}summary{cursor:pointer;border-bottom:1px solid #d6dbd7;padding:9px 0}details h4{margin-top:12px}.technical{white-space:pre-wrap;overflow-wrap:anywhere}.location{font-size:15px;color:#445654;margin:16px 0 22px}.end{background:#e8eee9;padding:18px 22px}.line{margin:12px 0 0;border-left:3px solid #bd693e;padding:8px 14px;background:#f6eee4;font-weight:500;color:#67351c}.screen{background:#ebeeef;color:#344651;border-color:#82969f}aside{border-top:1px solid #d6dbd7;padding-top:20px}#index{display:none}textarea{position:fixed;inset:0;opacity:0}
+@media(max-width:850px){nav{display:none}main{margin:auto;padding:28px 20px}#index{position:sticky;top:0;display:block;background:#f8f7f2;padding:10px 0;z-index:1}select{display:block;width:100%;font:inherit;color:#173934;background:#f8f7f2;padding:10px;border:1px solid #8eaaa3;border-radius:4px}article{display:block}.label{display:flex;gap:14px}section{scroll-margin-top:64px}h2{font-size:24px}}
+@media print{nav,button,summary,#index{display:none}main{margin:0;padding:0}article,.end,header{break-inside:avoid}section+section{break-before:page}body{font-size:12pt;background:white}section{margin-top:1em}article{grid-template-columns:26mm 1fr}}
+ .hint{margin:18px 0 0;padding:14px 0 0;line-height:1.75}.controls,.refs{display:flex;gap:8px;flex-wrap:wrap}.model{background:#21544f;color:#fff}.refs{margin-top:18px}.refs a{font-size:13px;text-decoration:none;color:#315450;background:#e8eee9;border-radius:4px;padding:3px 9px}.refs a:hover{text-decoration:underline}.trial{margin-top:18px}.frame{margin-top:8px;container-type:inline-size;background:white;color:#181818;aspect-ratio:16/9;display:grid;place-items:center;box-shadow:0 0 0 1px #ddd}.letters{width:max-content;font-size:10.8cqw;line-height:1.3;white-space:nowrap;font-weight:500}.messages{width:100%;height:100%;padding:2.1cqw 4cqw;background:#eaeaea;font-size:4.2cqw;line-height:1.25;color:#191919}.messages>div{background:white;width:max-content;padding:1.65cqw 2.6cqw;border-radius:1.1cqw;margin-bottom:1.75cqw;white-space:nowrap}.messages .bar{margin:0 0 2.2cqw;padding:.6cqw 0 1.25cqw;border-bottom:1px solid #cbcbcb;font-weight:600;width:100%;text-align:center;background:none;position:relative}.bar span{position:absolute;right:0;top:.6cqw}.rail{height:3px;background:#e2e5dd}.rail i{display:block;height:3px;background:#bf6a45;width:0}.hidden-screen>*{visibility:hidden}.timer{font-size:13px;padding:5px 10px}.hidden-screen{background:#dfe7e4}
+@media(max-width:1020px){header .track{align-items:flex-start;flex-direction:column;gap:4px}.controls{margin-bottom:10px}}@media(max-width:450px){h1{font-size:29px}.spec{font-size:12px}.refs{gap:5px}.controls button{font-size:13px}.refs a{font-size:12px}}
+.label .delta{background:#f9e8d6;color:#8a3a1b;padding:3px 7px;border-radius:4px;display:inline-block;font-weight:600;white-space:nowrap}.label .same{font-size:13px}.brief{padding:0 0 12px 0;margin-bottom:14px;border-bottom:1px solid #d6dbd7;font-size:15px;color:#223e41}.brief a{color:#115952;text-underline-offset:3px}article .label{min-width:0}article>div+div{min-width:0}@media(max-width:450px){.label{gap:8px;align-items:center;flex-wrap:wrap}.track{flex-wrap:wrap}.label time{font-size:12px}.hint{padding-top:10px}}@media print{.hint{display:none}}
+.beats{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:25px 0}.beats a{display:block;padding:12px 10px;color:#f8f7f2;background:#1c4143;border-radius:4px;text-decoration:none;font-size:14px}.beats a:hover{background:#276361}.beats b{display:block;font:600 16px monospace;color:#ffce9d}.screenplay{margin:2px auto}.screenplay summary{color:#154e4b;font-weight:600;font-size:15px}.screenplay .book{white-space:pre-wrap;line-height:1.7;margin:10px 0 20px;padding:20px;background:#fff;color:#1d3735;max-height:68vh;overflow:auto;font-size:16px}.label .same{letter-spacing:-.025em}.messages{padding:5cqw 4cqw;font-size:4.8cqw}.messages>div{margin-bottom:3cqw;padding:2cqw 2.6cqw}.messages .bar{margin-bottom:4cqw}article{scroll-margin-top:32px}@media(max-width:980px){.beats{grid-template-columns:repeat(3,1fr)}}@media(max-width:540px){.beats{grid-template-columns:repeat(2,1fr)}.beats a{display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:13px}.beats b{font-size:14px}.beats a:last-child{grid-column:1/-1}article{scroll-margin-top:75px}.label{display:flex;gap:5px;flex-wrap:wrap}.label span,.label time,.label span.same{font-size:11px}}@media print{.beats,.screenplay{display:none}}
+
+.fine{color:#804527;font-weight:600}
+.rev{background:#f4eee3;color:#784421;padding:3px 7px;border-radius:4px;margin:0 6px;font-size:12px;display:inline-block}
+.extra{background:#f3f4f0;padding:14px 18px;border-radius:5px;line-height:1.75;margin-top:12px;font-size:14px}
+.extra summary{font-size:14px;cursor:pointer;color:#335c5a;font-weight:600}
+.extra h4{margin:12px 0 3px;color:#335c5a}
+.extra p{font-size:14px;white-space:pre-line}
+.info{margin:18px 0;border-left:3px solid #bb7747;padding:8px 16px;color:#51493e;background:#f3eee3;line-height:1.7}
+.info a{color:#844620;font-size:14px}
+article:target{background:#fcf1de;outline:3px solid #c5926b;outline-offset:2px}
+article{scroll-margin-top:50px}
+@media screen and (max-width:640px){.info{font-size:14px}.extra{padding:12px}.delta{white-space:nowrap}}
+</style>
+<nav><small>快节奏精修版　/　EP 01</small><h2>我这儿不是民宿</h2><a href="#s1"><span>01</span><b>找错了吧</b><time>00:00</time></a><a href="#s2"><span>02</span><b>她爸和我妈</b><time>00:08</time></a><a href="#s3"><span>03</span><b>一点到，两点十一分</b><time>00:18</time></a><a href="#s4"><span>04</span><b>我可以走</b><time>00:31</time></a><a href="#s5"><span>05</span><b>我这儿不是民宿</b><time>00:40</time></a><a href="#s6"><span>06</span><b>关我屁事</b><time>00:50</time></a><a href="#s7"><span>07</span><b>烫手也得接</b><time>01:02</time></a><a href="#s8"><span>08</span><b>这回轻轻关</b><time>01:14</time></a><a href="#s9"><span>09</span><b>你哥哥会照顾好你的</b><time>01:22</time></a></nav>
+<main><small>养妹失策，社恐妹妹占有欲爆棚　 /　 第 01 集　·　快节奏精修版</small><h1>我这儿不是民宿</h1>
+<div class="track"><span class="spec">01:30　·　9 段　·　41 镜　·　16:9　·　24 fps</span><button data-idx="all">复制项目全稿</button></div>
+<div class="info"><b>这一回，门先替他说了实话。</b>　他看见 14:11，门缝从十厘米收到八厘米，停住。二十秒后，还是这扇门被他摔上。再一次合门，女孩已经进了屋。<br><a href="第01集_精修说明与四项检查.md">查看改编说明与四项检查</a>　·　<a href="第01集_我这儿不是民宿_分镜设计稿_精修.txt">打开完整分镜文本</a></div><div class="beats"><a href="#m3"><b>04 秒</b>亮出姓名</a><a href="#m12"><b>26 秒</b>门停住了</a><a href="#m26"><b>53.5 秒</b>偷看猫眼</a><a href="#m32"><b>67.5 秒</b>烫手也接</a><a href="#m40"><b>85.5 秒</b>那句「哥哥」</a></div>
+<details class="screenplay"><summary>阅读常规剧本　·　6 场</summary><div class="book">剧名：养妹失策，社恐妹妹占有欲爆棚
+
+第1集　我这儿不是民宿
+
+对应原小说章节：1
+
+原文区间：第1章「“叮咚。”又一声。」→ 第1章「陈诚被气笑了。」
+
+预估时长：约 90 秒｜6 场
+
+1．外景　陈诚公寓走廊　日
+
+人物：陈诚、沈幼怡
+
+备注：八月末，下午两点十一分。走廊西晒，楼梯窗敞着。
+
+本场预估：约 8 秒
+
+△ 第二声门铃还没落，901的门猛地拉开十厘米，又停了。门外一个女孩背着鼓鼓的灰书包，脚边立着酒红行李箱。
+
+△ 陈诚横着肩堵住门。沈幼怡低着头，双手把手机捧在胸前。
+
+陈诚（不耐，尾音压低）：「找错了吧？」
+
+△ 沈幼怡点完最后一个字，把手机翻给陈诚看。
+
+（字幕·手机）我是沈幼怡。
+
+△ 陈诚的眉头一下收紧。
+
+陈诚（OS，咬着牙，逐字压低）：「沈，幼，怡！」
+
+2．内景　陈诚童年家厨房　日（闪回）
+
+人物：少年陈诚、林女士、沈崇山、陈诚
+
+备注：六年前。成年陈诚只出内心独白。
+
+本场预估：约 5 秒
+
+△ 半块生日蛋糕，烛芯已经烧进奶油。少年陈诚的手停在纸盘边。
+
+（音效）瓷碗在厨房另一头砸碎。
+
+陈诚（OS，低声，略停）：「我过十二岁生日那天，」
+
+△ 沈崇山走出门。林女士紧跟着跨出去，没回头。
+
+陈诚（OS，接上句，尾字压沉）：「我妈跟她爸走了。」
+
+△ 少年陈诚抓紧蛋糕，奶油从虎口挤出来。
+
+3．内外景　陈诚公寓走廊　日
+
+人物：陈诚、沈幼怡
+
+备注：陈诚在门里，沈幼怡在门外。门起初只开十厘米。
+
+本场预估：约 37 秒
+
+△ 陈诚握着门把的右手攥得指节发白。
+
+陈诚（画外，门内，压着火）：「你爸呢？」
+
+△ 沈幼怡一缩肩，灰色肩带滑到了右肩外缘。沈幼怡把手机转回来，拇指一划，重新亮给陈诚看。
+
+（字幕·手机）妈妈说，给你发过信息了。
+
+△ 陈诚右手还扣着门把，左手从短裤后袋抽出黄壳旧机。屏上挤着几条未接来电。
+
+（音效）旧手机在掌心连震几下。
+
+陈诚（OS，冷笑，重读最后一个字）：「妈？她还知道自己是妈。」
+
+△ 陈诚左拇指点开置顶的微信。顶栏写着妈，右上角显示14:11。
+
+（字幕·微信，陈诚手机）你帮妈照看一阵子，就一阵子……
+
+（字幕·微信，陈诚手机）幼怡今天下午一点到，记得开门。
+
+△ 门缝正在变窄。陈诚瞥回右上角的时间，门停了，还留着八厘米的缝。嘴角那点冷笑没了。陈诚放低手机，抬眼看她。
+
+△ 沈幼怡又在低头打字。鬓发黏在颊边，左肩背的浅蓝碎花裙已经湿深了一块。
+
+陈诚（OS，声量低下去）：「一个多小时……」
+
+△ 沈幼怡鞋尖前的汗点只剩几圈白边。
+
+陈诚（OS，低声，咬重两下）：「就按了两下门铃。」
+
+△ 沈幼怡打完最后一个字，双手把手机递向门缝。
+
+（字幕·手机）如果你不想要我，我可以走。
+
+△ 沈幼怡握手机的指节泛红，字跟着手轻轻一抖。沈幼怡把手机收回胸口，抿住嘴。
+
+△ 陈诚嘴唇分开，又闭上。
+
+△ 沈幼怡左手按着胸前的手机，微微弯腰，右手扣住行李箱拉杆的外端。陈诚听见轻响，偏开脸。
+
+陈诚（负气，尾字压实）：「我这儿不是民宿。」
+
+△ 陈诚嘴角硬挑起一点。沈幼怡的手指在箱柄上收紧。
+
+陈诚（画外，门内，带一点冷笑）：「沈家半层酒店都开得起，」
+
+△ 陈诚盯着门框，嘴角那点笑没了。
+
+陈诚（接上句，咬重末字）：「缺这点住宿费？」
+
+△ 门猛地合上，门框震下一层细灰。
+
+（音效）砰！
+
+△ 沈幼怡垂下手机。箱轮没转，两只鞋尖还朝着门。
+
+4．内景　陈诚公寓玄关　日
+
+人物：陈诚、沈幼怡
+
+备注：沈幼怡在门外。门合严，屋里听不清蝉声。
+
+本场预估：约 12 秒
+
+△ 陈诚把旧手机塞回左后袋，背靠门板，闭眼吐气。
+
+陈诚（OS，压着火，一句比一句硬）：「什么破事！我妈答应的，关我屁事！」
+
+△ 话音刚落，陈诚的右眼已经贴在猫眼上。
+
+△ 沈幼怡还站在原地。这一次，沈幼怡抬眼望着门。
+
+△ 陈诚往左后方一闪，左肘擦过白鞋柜边的一串钥匙。叮的一声，陈诚缩了下脖子。
+
+陈诚（失声，后半句挤着气）：「靠！听不懂人话是吧！」
+
+△ 骂声刚落，陈诚的右手已经扣上靠白柜一侧的门把。
+
+5．外景　陈诚公寓走廊　日
+
+人物：陈诚、沈幼怡
+
+备注：沈幼怡右手扣着箱柄，左手垂握手机。
+
+本场预估：约 20 秒
+
+△ 陈诚压下门把，把门向里拉开，侧身贴着门扇让出通道。左手从门里伸出去，直奔箱柄。
+
+△ 陈诚左手刚碰到烫手的金属就弹开，甩了一下手，换个位置重新握紧。沈幼怡这才松开手。
+
+陈诚（画外，短促，甩出来）：「麻烦！」
+
+△ 沈幼怡僵了两秒，抬眼偷瞟陈诚，马上又低下头。
+
+△ 陈诚的下巴朝屋里抬了一下，眼睛却一直看着楼梯口。
+
+陈诚（嘴硬，后半句放低）：「进不进？中暑了我可没钱送你去医院。」
+
+△ 沈幼怡试着往前迈了半步，左鞋尖在门槛上停住，右脚还没跟上。
+
+△ 陈诚松开门把，侧身退进屋，左手带着行李箱从鞋尖旁经过。箱轮落在木地板上，沈幼怡才跟进去。
+
+△ 灰书包最后一个角进了门，901的门轻轻合上。
+
+（音效）锁舌轻轻一响。
+
+6．内景　陈诚公寓玄关　日
+
+人物：沈幼怡、陈诚、沈崇山
+
+备注：进门片刻后。沈崇山的读信声只给观众听，陈诚看不见发件名。
+
+本场预估：约 8 秒
+
+△ 陈诚把行李箱停在柜旁，左手还搭着箱柄。沈幼怡已经脱了鞋，光脚蹲在白鞋柜旁，左手拿着手机，右手把突出的那只黑鞋往回拨了半寸。两只鞋尖齐了。
+
+△ 沈幼怡刚要起身，左手的手机一震。左拇指恰好搭在发件名上。沈幼怡站直，右手托住手机另一端。陈诚闻声回头，目光落在亮屏上。
+
+（音效）手机短震一声。
+
+△ 沈幼怡双手捧着手机。整段消息里，陈诚只看清了末句。
+
+（字幕·手机）你哥哥会照顾好你的。
+
+沈崇山（画外，温声，笃定）：「你哥哥会照顾好你的。」
+
+△ 陈诚的左手还抓着箱柄。陈诚低头看了一眼自己的手，气笑了。
+
+（本集完）</div></details>
+<details class="screenplay"><summary>对照切镜头剧本　·　41 镜</summary><div class="book">剧名：养妹失策，社恐妹妹占有欲爆棚
+
+第1集　我这儿不是民宿
+
+对应原小说章节：1
+
+原文区间：第1章「“叮咚。”又一声。」→ 第1章「陈诚被气笑了。」
+
+预估时长：约 90 秒｜6 场｜41 镜
+
+强制一致：沈幼怡的手机屏幕｜白底黑字，字号顶满屏幕，一行最多八个字位
+
+强制一致：行李箱｜拉杆全程拉出
+
+1．外景　陈诚公寓走廊　日
+
+人物：陈诚、沈幼怡
+
+备注：八月末，下午两点十一分。走廊西晒，楼梯窗敞着。
+
+本场预估：约 8 秒
+
+切镜头，沈幼怡与门口的侧面中景，第二声门铃的尾音里，901黑门猛地向里开了十厘米就停。沈幼怡低头把手机捧在胸前，右肩挂着鼓起的灰书包，右脚斜前方的酒红行李箱拉杆全程拉出。门缝里只露出陈诚半张脸。
+
+切镜头，陈诚面部近景，前景黑门遮住一侧颧骨，热风顶起碎发。陈诚的视线从箱顶扫到眼前低着头的女孩，肩膀横在门后。
+
+陈诚（不耐，尾音压低）：「找错了吧？」
+
+切镜头，沈幼怡手部近景，手机已在胸前。右拇指按完最后一下，双腕把机身翻向门缝。原位看清沈幼怡的手机屏幕，白底黑字，字号顶满屏幕，一行最多八个字位。五个字和句号稳稳停住。
+
+（字幕·手机）我是沈幼怡。
+
+切镜头，陈诚面部特写，白色屏光映在瞳孔下沿。陈诚眉心骤紧，嘴唇闭着，下颌随名字的末字绷紧。
+
+陈诚（OS，咬着牙，逐字压低）：「沈，幼，怡！」
+
+2．内景　陈诚童年家厨房　日（闪回）
+
+人物：少年陈诚、林女士、沈崇山、陈诚
+
+备注：六年前。成年陈诚只出内心独白。
+
+本场预估：约 5 秒
+
+切镜头，生日蛋糕特写，旧厨房的灯泡照着半块蛋糕，发蔫的樱桃挨着发黑的烛芯。瓷器一响，少年陈诚的小手僵在纸盘边。
+
+（音效）瓷碗在厨房另一头砸碎。
+
+陈诚（OS，低声，略停）：「我过十二岁生日那天，」
+
+切镜头，厨房门口中景，沈崇山深灰色西装的肩线隐入暗客厅，林女士紧跟着跨出门。耳边一点珍珠反光消失，肩膀始终朝外。
+
+陈诚（OS，接上句，尾字压沉）：「我妈跟她爸走了。」
+
+切镜头，少年陈诚手部特写，短短的五指突然攥住剩下的蛋糕，奶油从虎口挤出来。
+
+3．内外景　陈诚公寓走廊　日
+
+人物：陈诚、沈幼怡
+
+备注：陈诚在门里，沈幼怡在门外。门起初只开十厘米。
+
+本场预估：约 37 秒
+
+切镜头，陈诚手部特写，成年人的右手朝掌心扣死黑色门把。窄缝里一线白光扫过指节，金属把手没再转动。
+
+陈诚（画外，门内，压着火）：「你爸呢？」
+
+切镜头，沈幼怡胸前近景，右肩一缩，灰色肩带滑向肩头。沈幼怡翻回手机，拇指一划，双腕翻正。镜头守在门缝一侧，沈幼怡的手机屏幕停在画面中央，白底黑字，字号顶满屏幕，一行最多八个字位。
+
+（字幕·手机）妈妈说，给你发过信息了。
+
+切镜头，陈诚左后侧手部近景，黄壳旧机从短裤左后袋抽出，横着抬到胸前。镜头随手上抬，未接来电的红色提示掠过，左拇指点开置顶的微信。
+
+（音效）旧手机在掌心连震几下。
+
+陈诚（OS，冷笑，重读最后一个字）：「妈？她还知道自己是妈。」
+
+切镜头，陈诚的旧手机屏幕正面特写，顶栏正中是妈，右上角是下午两点十一分。两条白气泡同时停稳，第二条里写的下午一点和右上角的时钟始终同框。
+
+（字幕·微信，陈诚手机）你帮妈照看一阵子，就一阵子……
+
+（字幕·微信，陈诚手机）幼怡今天下午一点到，记得开门。
+
+切镜头，陈诚面部近景，前景门沿正往框边合。陈诚扫回屏幕右上角，门忽然停住，还剩八厘米的缝。冷笑消失，黄壳从画面下沿落出去，陈诚抬眼找门外的沈幼怡。
+
+切镜头，沈幼怡左侧近景，鬓发黏在脸上，手在下沿打字。左肩略往前倾，长发垂到身前，浅蓝碎花裙贴在肩胛上，湿了一片。
+
+陈诚（OS，声量低下去）：「一个多小时……」
+
+切镜头，沈幼怡脚边贴地特写，黑色浅口鞋里露着光脚背。鞋尖前几滴汗点只剩发白的细圈。脚没动。
+
+陈诚（OS，低声，咬重两下）：「就按了两下门铃。」
+
+切镜头，沈幼怡手部近景，拇指迟疑一下才补上最后一字，双手将横放的裸机朝门缝翻正。
+
+切镜头，沈幼怡的手机屏幕正面特写，白底黑字，字号顶满屏幕，一行最多八个字位。逗号停在第一行尾，余下五个字位单独一行。
+
+（字幕·手机）如果你不想要我，我可以走。
+
+切镜头，沈幼怡手部近景，左手指节泛红，机身短边连着字行轻颤。右手刚松开，左手便把手机贴回胸前。沿短边上摇，停在抿紧的嘴和微红的鼻尖。
+
+切镜头，陈诚面部近景，视线从刚才的屏面高度抬起，嘴唇分开一线，短吸一口气又合上。
+
+切镜头，沈幼怡右后侧腰部近景，湿透的裙料随弯腰绷紧。沈幼怡右手扣住酒红行李箱的横条外端，拉杆全程拉出。中间还空着一掌宽，横条轻响了一下。
+
+切镜头，陈诚面部近景，白衣肩线绷紧。陈诚避开沈幼怡的眼睛，盯着门框说完第一句，嘴角硬挑起一点。
+
+陈诚（负气，尾字压实）：「我这儿不是民宿。」
+
+切镜头，沈幼怡手部特写，讥讽声从门里传来。沈幼怡右手四指依次收紧，手背的筋浮起，行李箱拉杆全程拉出，横条中段仍空着。
+
+陈诚（画外，门内，带一点冷笑）：「沈家半层酒店都开得起，」
+
+切镜头，陈诚面部近景，门缝外的白光照亮一边嘴角。陈诚盯着木框，嘴角那一点讥笑先退下去，末字才咬出来。
+
+陈诚（接上句，咬重末字）：「缺这点住宿费？」
+
+切镜头，901门板正面中景，黑门猛地撞回框里。发梢被挡断的风带回灰色肩带上，木框上沿震下一层薄灰。
+
+（音效）砰！
+
+切镜头，沈幼怡侧面中景，陈诚已经被门板隔住。镜头随沈幼怡垂下的手机俯到酒红行李箱，拉杆全程拉出。箱轮没转，鞋尖仍对着门缝。
+
+4．内景　陈诚公寓玄关　日
+
+人物：陈诚、沈幼怡
+
+备注：沈幼怡在门外。门合严，屋里听不清蝉声。
+
+本场预估：约 12 秒
+
+切镜头，陈诚左后侧胯部近景，右手松开内把，左手将黄壳旧机塞进短裤左后袋。随转身上摇到侧脸，陈诚靠在门板上闭眼吐气，独白末字落下，双眼突然睁开。
+
+陈诚（OS，压着火，一句比一句硬）：「什么破事！我妈答应的，关我屁事！」
+
+切镜头，陈诚侧脸特写，右眼已经贴在猫眼上。睫毛压住铜圈里一点亮光。
+
+切镜头，猫眼圆形视野特写，沈幼怡站在原处，左手垂握手机，右手仍搭着行李箱，拉杆全程拉出。沈幼怡一抬眼，目光正对圆心。
+
+切镜头，陈诚腰部以上中景，陈诚往左后方一闪，左肘擦过白鞋柜侧边的钥匙串。叮的一声，陈诚缩了下脖子，冲着门板脱口骂出来。
+
+陈诚（失声，后半句挤着气）：「靠！听不懂人话是吧！」
+
+切镜头，陈诚右手近景，画边的钥匙还在轻晃。陈诚右手探到白鞋柜旁的门锁上，四指一下扣紧横把。
+
+5．外景　陈诚公寓走廊　日
+
+人物：陈诚、沈幼怡
+
+备注：沈幼怡右手扣着箱柄，左手垂握手机。
+
+本场预估：约 20 秒
+
+切镜头，陈诚右手与门锁特写，掌根一压，咔一声。柜旁的锁边离开门框，黑门往厨房一侧拉开，走廊白光铺进玄关。
+
+切镜头，陈诚侧面中景，右手稳着内把，侧身贴向门扇，左手直取沈幼怡右脚斜前方的酒红行李箱，拉杆全程拉出。指尖快挨到金属时切走。
+
+切镜头，两人手部近景，陈诚左指碰到行李箱靠柱处的热金属就弹开，拉杆全程拉出。陈诚甩一下手，用虎口卡住横条中段，四指握实，沈幼怡的右手才从外端松开。
+
+陈诚（画外，短促，甩出来）：「麻烦！」
+
+切镜头，沈幼怡面部近景，沈幼怡僵在门外两秒，忽然抬眼瞟了陈诚一下，随即又垂下眼睫。
+
+切镜头，陈诚胸部以上近景，左肩被箱柄牵低，陈诚朝屋里抬下巴，目光始终越过沈幼怡的肩，落在楼梯那头。
+
+陈诚（嘴硬，后半句放低）：「进不进？中暑了我可没钱送你去医院。」
+
+切镜头，沈幼怡脚部贴地特写，靠门扇一侧，沈幼怡的左鞋尖在门槛金属条上轻轻一顿。右脚还踩在门外的砖面上。
+
+切镜头，门口低位中景，陈诚侧身往屋里退，右手松把，左手带着酒红行李箱从锁边进门，拉杆全程拉出。箱轮从沈幼怡停住的左鞋尖旁经过，落到木地板上。沈幼怡这才跟进。镜头抬到背后，灰书包还剩一角在门外。
+
+切镜头，901黑门正面中景，灰书包最后一角越过门框，门扇缓缓回位。门缝收成一线，锁舌轻响。仍是刚才那扇门，门牌落在正中。
+
+（音效）锁舌轻轻一响。
+
+6．内景　陈诚公寓玄关　日
+
+人物：沈幼怡、陈诚、沈崇山
+
+备注：进门片刻后。沈崇山的读信声只给观众听，陈诚看不见发件名。
+
+本场预估：约 8 秒
+
+切镜头，玄关低位近景，柜边酒红行李箱拉杆全程拉出，近侧箱轮停住。沈幼怡已经脱鞋，光脚蹲在白柜旁，用右手把突出的黑鞋往回拨了半寸。两只鞋尖平齐，膝盖刚抬起来。
+
+切镜头，沈幼怡侧面中景，左手里的手机一震，左拇指恰好搭在发件名上。沈幼怡顺势起身，右手托稳另一端。陈诚闻声回头，目光落向亮屏。
+
+（音效）手机短震一声。
+
+切镜头，沈幼怡的手机屏幕特写，越过陈诚肩头看，白底黑字，字号顶满屏幕，一行最多八个字位。画幅上缘只到消息末句上方，末句分两行显示。
+
+（字幕·手机）你哥哥会照顾好你的。
+
+沈崇山（画外，温声，笃定）：「你哥哥会照顾好你的。」
+
+切镜头，陈诚胸部以上近景，陈诚低头，镜头沿目光退到胯部，嘴角和左手同框。酒红行李箱拉杆全程拉出。陈诚鼻腔里漏出半声笑，手指还扣着箱柄。
+
+（本集完）</div></details>
+<aside class="hint">逐镜下方可展开本镜剧本与修订前原文。每段从 0 秒起算，镜头旁另标全片起点。项目稿含资产标记，模型稿去掉标记，保留图号。单独使用时，按图号顺序上传本地参考图。第 1、2、3、4、9 段附手机排版与限时试读。全片时标和试读界面仅供预览。</aside><div id="index"><select aria-label="按段跳转"></select></div>
+<section id="s1"><header><small>第 01 段　/　陈诚公寓走廊　 ·　00:00 – 00:08</small><div class="track"><h2>找错了吧</h2><div class="controls"><button data-idx="0">复制项目稿</button><button class="model" data-model="0">复制模型稿</button></div></div><div class="spec">8 秒　·　4 镜　·　1,752 字符</div></header><div class="refs"><a href="../../../../ref/characters/沈幼怡.png" target="_blank" rel="noopener">图1　沈幼怡</a><a href="../../../../ref/characters/陈诚.png" target="_blank" rel="noopener">图2　陈诚</a><a href="../../../../ref/scenes/陈诚公寓走廊_20261025_213308.jpg" target="_blank" rel="noopener">图3　陈诚公寓走廊</a><a href="../../../../ref/scenes/陈诚公寓玄关.jpg" target="_blank" rel="noopener">图4　陈诚公寓玄关</a><a href="../../../../ref/props/行李箱_20261024_180158.jpg" target="_blank" rel="noopener">图5　行李箱</a><a href="../../../../ref/props/双肩书包_20261024_182033.jpg" target="_blank" rel="noopener">图6　双肩书包</a><a href="../../../../ref/props/手机_20261026_104355.jpg" target="_blank" rel="noopener">图7　手机</a></div><details><summary>资产、现场生成与拍摄基准</summary><h4>本段资产锁定</h4><div class="technical">【参考图映射】图1=【沈幼怡】；图2=【陈诚】；图3=【陈诚公寓走廊】；图4=【陈诚公寓玄关】；图5=【行李箱】；图6=【双肩书包】；图7=【手机】
+角色：
+图1 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，光脚穿黑色浅口平底鞋，脚背外露）。
+图2 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。
+场景：
+图3 =【陈诚公寓走廊】  {资产库：陈诚公寓走廊}（走廊正对901，黑门右侧是门把和圆钮门铃，左侧铰链，门向屋里开。浅木门套，米砖通向右侧楼梯亮窗）。
+图4 =【陈诚公寓玄关】  {资产库：陈诚公寓玄关}（图只取室内布局与材质。从客厅望门，白鞋柜和洞洞板在左，厨房在右。内把在左侧靠柜，铰链在右侧靠厨房，门向厨房侧内开）。
+道具：
+图5 =【行李箱】  {资产库：行李箱}（一只酒红亮面竖棱硬壳箱，玫瑰金包角，双柱拉杆全程拉出）。
+图6 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。
+图7 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。</div><h4>本段现场生成</h4><div class="technical">1. 门牌901，门铃旁是黑门的活动边，门向屋里开。门内是浅木地板和一小截白鞋柜。
+2. 横屏输入页白底黑字，字高接近半屏，每行至多八个字位，展示时收起键盘。</div><h4>本段整体基准</h4><div class="technical">16:9，24fps，都市真人短剧，八月末下午两点十一分。楼梯窗硬白的光擦过发梢，浅米砖反光托住下巴，门里熄灯，肤色自然，低饱和暖灰。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。四镜实速硬切，门只开十厘米，问话刚落就亮出姓名，独白时嘴唇闭合。第二声门铃的尾音压在开门声下，门缝里涌进蝉鸣，最后一记触键声很轻。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。</div></details><div class="location"><h4>初始空间</h4>【陈诚公寓走廊】宽约1.6米，面对901，门铃和楼梯亮窗在右。【沈幼怡】距门约0.7米，面朝门缝，右肩挂【双肩书包】，右脚斜前是【行李箱】，双杆全伸。双手在胸前横托【手机】，名字还差最后一下。黑门关严，【陈诚】在【陈诚公寓玄关】的白柜旁，右手握内把。开镜32mm在来路侧齐腰，斜朝锁边，画左黑门，画右女孩和箱子。</div><article id="m1"><div class="label"><time>0s – 1.5s</time><span>镜头01 · 01/41</span><span class="same">全片 00:00</span><span class="delta">1.5 秒</span></div><div><h3>箱子在门外，门只开一条缝<span class="rev">已精修</span></h3><p>32mm侧面中景，机位在走廊来路一侧，齐腰斜看901的锁边。起幅右下角是酒红【行李箱】的硬壳和全伸双杆，往上是【沈幼怡】低着的脸、右肩鼓起的灰包和捧在胸前的黑色裸机。第二声门铃的尾音还在，画左的黑门被猛地拉向屋里。窗光顺着门缝切进暗处，照出【陈诚】的一只眼和白衣肩头。开口刚到十厘米就停，箱轮贴地，女孩一步也没动。</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，沈幼怡与门口的侧面中景，第二声门铃的尾音里，901黑门猛地向里开了十厘米就停。沈幼怡低头把手机捧在胸前，右肩挂着鼓起的灰书包，右脚斜前方的酒红行李箱拉杆全程拉出。门缝里只露出陈诚半张脸。</p><h4>修订前　·　段内 0–1.5 秒</h4><p>32mm侧面中景，机位在走廊来路一侧，齐腰斜看901的锁边。起幅右下角是酒红【行李箱】的硬壳和全伸双杆，往上是【沈幼怡】低着的脸、右肩鼓起的灰包和捧在腰前的黑色裸机。第二声门铃的尾音还在，画左的黑门被猛地拉向屋里。窗光顺着门缝切进暗处，照出【陈诚】的一只眼和白衣肩头。开口刚到十厘米就停，箱轮贴地，女孩一步也没动。</p></details></div></article><article id="m2"><div class="label"><time>1.5s – 3s</time><span>镜头02 · 02/41</span><span class="same">全片 00:01.5</span><span class="delta">1.5 秒</span></div><div><h3>先把人堵回去</h3><p>85mm面部近景，门外机位在来路一侧，齐眼斜拍向木框内沿。近处黑门遮住【陈诚】半边颧骨，下沿收进嘴和一截肩线。热风把额前短发吹起来，他眯眼扫过画外下方的箱顶，视线抬向门口那张低垂的脸。话一出口，肩头仍横在门后。问完嘴唇一合，门缝仍旧那么窄。</p><p class="line dialog">[1.5s-2.5s]，【陈诚】（蹙眉，低声压住尾音）：「找错了吧？」</p><details class="extra"><summary>查看切镜头剧本</summary><p>切镜头，陈诚面部近景，前景黑门遮住一侧颧骨，热风顶起碎发。陈诚的视线从箱顶扫到眼前低着头的女孩，肩膀横在门后。
+
+陈诚（不耐，尾音压低）：「找错了吧？」</p></details></div></article><article id="m3"><div class="label"><time>3s – 6s</time><span>镜头03 · 03/41</span><span class="same">全片 00:03</span><span class="delta">3 秒</span></div><div><h3>她给了一个名字<span class="rev">已精修</span></h3><p>65mm手部近景，固定在门外锁边，齐【沈幼怡】胸口朝外拍。她已在焦点处横托【手机】，右拇指最后一按，触键声落下，双腕就地向门缝翻正。两只手停在短边，白屏占满画面中央。[4s-6s] 白底一行大黑字「我是沈幼怡。」连句号一起清晰停住。玻璃上沿仅有一道细亮边，门里没有回话。</p><div class="trial"><div class="track"><small>屏幕排版 · 2 秒</small><button type="button" class="timer" data-seconds="2">按时长试读</button></div><div class="frame"><div class="letters">我是沈幼怡。</div></div><div class="rail"><i></i></div></div><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，沈幼怡手部近景，手机已在胸前。右拇指按完最后一下，双腕把机身翻向门缝。原位看清沈幼怡的手机屏幕，白底黑字，字号顶满屏幕，一行最多八个字位。五个字和句号稳稳停住。
+
+（字幕·手机）我是沈幼怡。</p><h4>修订前　·　段内 3–6 秒</h4><p>65mm手部近景，机位贴近门外锁边，齐胸朝【沈幼怡】腰前微俯。她左掌横托【手机】，右拇指压完最后一下，键盘随触键声收起。两腕向外翻转，机身抬到胸前。镜头顺势轻抬，推近至白面填满画框，两手拇指都退到短边。[4s-6s] 屏幕正对门缝，白底中央一行大黑字「我是沈幼怡。」连同句号完整停住，玻璃上沿的反光避开笔画。</p></details></div></article><article id="m4"><div class="label"><time>6s – 8s</time><span>镜头04 · 04/41</span><span class="same">全片 00:06</span><span class="delta">2 秒</span></div><div><h3>认出那三个字</h3><p>100mm面部特写，门外机位齐眼，沿来路侧木框斜拍入缝。【陈诚】的半边眉眼、鼻翼和嘴角挤在狭窄的亮处。瞳孔下沿映着一小块白。第一个字起，刚松动的眉梢立刻收住。眼睑往下压，名字的最后一个字砸下，咬肌在脸侧一凸，双唇全程贴合。切在眼里那块白光上。</p><p class="line dialog">[6s-8s]，内心独白，【陈诚】（咬紧牙关，逐字低声落重）：「沈，幼，怡！」</p><details class="extra"><summary>查看切镜头剧本</summary><p>切镜头，陈诚面部特写，白色屏光映在瞳孔下沿。陈诚眉心骤紧，嘴唇闭着，下颌随名字的末字绷紧。
+
+陈诚（OS，咬着牙，逐字压低）：「沈，幼，怡！」</p></details></div></article><div class="location end"><h4>本段终态</h4>门向里开十厘米。【陈诚】右手扣把，左手空着，目光落在门缝外的屏上。【沈幼怡】仍在门外，右肩挂包，箱杆全出，双手在胸前横举亮屏，屏面朝里。</div></section><section id="s2"><header><small>第 02 段　/　陈诚童年家厨房　 ·　00:08 – 00:18</small><div class="track"><h2>她爸和我妈</h2><div class="controls"><button data-idx="1">复制项目稿</button><button class="model" data-model="1">复制模型稿</button></div></div><div class="spec">10 秒　·　5 镜　·　2,040 字符</div></header><div class="refs"><a href="../../../../ref/characters/林女士.jpg" target="_blank" rel="noopener">图1　林女士</a><a href="../../../../ref/characters/沈崇山.jpg" target="_blank" rel="noopener">图2　沈崇山</a><a href="../../../../ref/characters/陈诚.png" target="_blank" rel="noopener">图3　陈诚</a><a href="../../../../ref/characters/沈幼怡.png" target="_blank" rel="noopener">图4　沈幼怡</a><a href="../../../../ref/scenes/陈诚公寓玄关.jpg" target="_blank" rel="noopener">图5　陈诚公寓玄关</a><a href="../../../../ref/scenes/陈诚公寓走廊_20261025_213308.jpg" target="_blank" rel="noopener">图6　陈诚公寓走廊</a><a href="../../../../ref/props/双肩书包_20261024_182033.jpg" target="_blank" rel="noopener">图7　双肩书包</a><a href="../../../../ref/props/手机_20261026_104355.jpg" target="_blank" rel="noopener">图8　手机</a></div><details><summary>资产、现场生成与拍摄基准</summary><h4>本段资产锁定</h4><div class="technical">【参考图映射】图1=【林女士】；图2=【沈崇山】；图3=【陈诚】；图4=【沈幼怡】；图5=【陈诚公寓玄关】；图6=【陈诚公寓走廊】；图7=【双肩书包】；图8=【手机】
+角色：
+图1 =【林女士】  {资产库：林女士}（及肩黑卷发，珍珠耳钉，浅米色长裙，肩线平直）。
+图2 =【沈崇山】  {资产库：沈崇山}（灰白侧分短发，深灰三件套西装，白衬衫，宽肩挺背）。
+图3 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。
+图4 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，光脚穿黑色浅口平底鞋，脚背外露）。
+场景：
+图5 =【陈诚公寓玄关】  {资产库：陈诚公寓玄关}（图只取室内布局与材质。从客厅望门，白鞋柜和洞洞板在左，厨房在右。内把在左侧靠柜，铰链在右侧靠厨房，门向厨房侧内开）。
+图6 =【陈诚公寓走廊】  {资产库：陈诚公寓走廊}（走廊正对901，黑门右侧是门把和圆钮门铃，左侧铰链，门向屋里开。浅木门套，米砖通向右侧楼梯亮窗）。
+道具：
+图7 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。
+图8 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。</div><h4>本段现场生成</h4><div class="technical">1. 六年前的旧厨房，四十瓦灯泡照一张旧木桌。白纸盘上半块奶油蛋糕，烛芯陷进奶油，樱桃发蔫。十二岁的男孩只露一只右手，指甲修短，手指圆钝。
+2. 当下黑门内把靠鞋柜。门外横屏白底黑字，每行最多八个字位。</div><h4>本段整体基准</h4><div class="technical">16:9，24fps，都市真人短剧，前五秒是六年前的白天，厨房暖黄灯光只照桌面，客厅暗。后五秒回到八月末午后，走廊白光从门缝切进暗玄关。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。五镜实速硬切，少年握拳切成年人的手，少年只露手，成年独白贯穿前两镜。先有碗碎声和脚步，切回现实蝉鸣骤起，问话贴门。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。</div></details><div class="location"><h4>初始空间</h4>旧厨房里，桌在前，门洞在两米外，通暗客厅。少年坐桌边，右手在盘侧。【沈崇山】站门洞里，【林女士】距他半步。开镜65mm从盘沿斜俯。现实中【陈诚】站在【陈诚公寓玄关】白柜旁，右手扣内把。面向901，【陈诚公寓走廊】右端是楼梯窗，黑门向内开十厘米。【沈幼怡】距门0.7米，右肩挂【双肩书包】，双手横举【手机】朝门，箱子在右脚斜前，拉杆全出。</div><article id="m5"><div class="label"><time>0s – 2s</time><span>镜头01 · 05/41</span><span class="same">全片 00:08</span><span class="delta">2 秒</span></div><div><h3>烧进奶油的蜡烛</h3><p>65mm生日蛋糕特写，六年前的旧厨房，机位贴旧木桌前沿朝盘心斜俯。起幅是一小块被裸灯泡照亮的白奶油，焦黑的烛芯陷在里面，旁边一颗发蔫的樱桃，纸盘只剩半块蛋糕。十二岁男孩的右手搭在画右盘沿。[0.5s] 厨房另一头瓷碗落地碎开，指尖停在纸边，成年人的心声穿过碗的余响。</p><p class="line dialog">[0s-2s]，内心独白，【陈诚】（声线压低，尾音稍停）：「我过十二岁生日那天，」</p><details class="extra"><summary>查看切镜头剧本</summary><p>切镜头，生日蛋糕特写，旧厨房的灯泡照着半块蛋糕，发蔫的樱桃挨着发黑的烛芯。瓷器一响，少年陈诚的小手僵在纸盘边。
+
+（音效）瓷碗在厨房另一头砸碎。
+
+陈诚（OS，低声，略停）：「我过十二岁生日那天，」</p></details></div></article><article id="m6"><div class="label"><time>2s – 4s</time><span>镜头02 · 06/41</span><span class="same">全片 00:10</span><span class="delta">2 秒</span></div><div><h3>母亲没有回头</h3><p>40mm双人中景，旧厨房桌边机位齐成人胸口，越过虚焦的木桌斜看门洞，暗客厅只在门口接到一小片灯光。【沈崇山】深灰西装的肩线先越过明暗交界，【林女士】跟在半步后，卷发擦过浅米领口。她经过门框时珍珠耳钉闪了一下，双肩始终朝前，脚步随两个背影一同远去。落幅门还半开着。</p><p class="line dialog">[2s-4s]，内心独白，【陈诚】（低声接上，末字往下压）：「我妈跟她爸走了。」</p><details class="extra"><summary>查看切镜头剧本</summary><p>切镜头，厨房门口中景，沈崇山深灰色西装的肩线隐入暗客厅，林女士紧跟着跨出门。耳边一点珍珠反光消失，肩膀始终朝外。
+
+陈诚（OS，接上句，尾字压沉）：「我妈跟她爸走了。」</p></details></div></article><article id="m7"><div class="label"><time>4s – 5s</time><span>镜头03 · 07/41</span><span class="same">全片 00:12</span><span class="delta">1 秒</span></div><div><h3>小手攥住蛋糕</h3><p>85mm手部特写，机位在旧木桌靠盘右端，齐盘沿向左平视。纸盘压在下沿，暖光里只见少年短短的右手手指和松软的蛋糕切面。指尖贴着奶油向里一收，软塌的切面顿时陷下去，一道白奶油从虎口挤出。切在拇指压紧的一瞬，虎口留在画面中央。</p><details class="extra"><summary>查看切镜头剧本</summary><p>切镜头，少年陈诚手部特写，短短的五指突然攥住剩下的蛋糕，奶油从虎口挤出来。</p></details></div></article><article id="m8"><div class="label"><time>5s – 6.5s</time><span>镜头04 · 08/41</span><span class="same">全片 00:13</span><span class="delta">1.5 秒</span></div><div><h3>手里已经是门把<span class="rev">已精修</span></h3><p>85mm手部近景，硬切回午后，固定机位在玄关鞋柜一侧，齐横把向黑门内侧斜拍。画面左边留着一线走廊白光，【陈诚】右手虎口居中，拇指压在横把上，四指从下方反扣，指腹和金属之间只剩一条窄暗缝。[5.5s] 问话从画框上方传来，手指随重音往掌心挤，手背肌腱绷起，指节在斜光下逐个发白。蝉声从门外重新涌入，门把仍是水平的，门缝里的光带宽度始终一样。</p><p class="line dialog">[5.5s-6.5s]，画外音，【陈诚】（画上方压低声，逐字咬紧）：「你爸呢？」</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，陈诚手部特写，成年人的右手朝掌心扣死黑色门把。窄缝里一线白光扫过指节，金属把手没再转动。
+
+陈诚（画外，门内，压着火）：「你爸呢？」</p><h4>修订前　·　段内 5–7 秒</h4><p>85mm手部近景，硬切回午后，固定机位在玄关鞋柜一侧，齐横把向黑门内侧斜拍。画面左边留着一线走廊白光，【陈诚】右手虎口居中，拇指压在横把上，四指从下方反扣，指腹和金属之间只剩一条窄暗缝。[5.5s] 问话从画框上方传来，手指随重音往掌心挤，手背肌腱绷起，指节在斜光下逐个发白。蝉声从门外重新涌入，门把仍是水平的，门缝里的光带宽度始终一样。</p></details></div></article><article id="m9"><div class="label"><time>6.5s – 10s</time><span>镜头05 · 09/41</span><span class="same">全片 00:14.5</span><span class="delta">3.5 秒</span></div><div><h3>又一个妈妈<span class="rev">已精修</span></h3><p>65mm胸前近景，固定在门外锁边，齐胸正对【沈幼怡】横举的【手机】，灰色【双肩书包】的带子在画面上角。问声刚停，她缩肩把屏翻向自己，肩带滑到右肩外缘。拇指只划一下，双腕将横屏转回原位。[8s-10s] 白底大黑字「妈妈说，给你发过信息了。」清晰停住，第一行到“过”，第二行三个字和句号，手指让出字面。</p><div class="trial"><div class="track"><small>屏幕排版 · 2 秒</small><button type="button" class="timer" data-seconds="2">按时长试读</button></div><div class="frame"><div class="letters">妈妈说，给你发过<br>信息了。</div></div><div class="rail"><i></i></div></div><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，沈幼怡胸前近景，右肩一缩，灰色肩带滑向肩头。沈幼怡翻回手机，拇指一划，双腕翻正。镜头守在门缝一侧，沈幼怡的手机屏幕停在画面中央，白底黑字，字号顶满屏幕，一行最多八个字位。
+
+（字幕·手机）妈妈说，给你发过信息了。</p><h4>修订前　·　段内 7–10 秒</h4><p>55mm胸部以上近景，门外机位齐【沈幼怡】胸口，贴近锁边斜看肩头和横屏。她听到问句肩膀轻缩，灰色【双肩书包】的带子向右肩外侧滑了半寸。双腕翻回，拇指快速划动两下，立刻把【手机】重新亮向门口。镜头沿横屏中轴推近，焦点从短边转到玻璃。[8s-10s] 白底黑字「妈妈说，给你发过信息了。」第一行到“过”，第二行三个字和句号，字面收稳，上下留白。</p></details></div></article><div class="location end"><h4>本段终态</h4>现实中黑门仍开十厘米，【陈诚】右手还在内把上。【沈幼怡】的亮屏朝门，书包带滑到右肩外缘，箱轮落砖。童年画面已经结束。</div></section><section id="s3"><header><small>第 03 段　/　陈诚公寓走廊　 ·　00:18 – 00:31</small><div class="track"><h2>一点到，两点十一分</h2><div class="controls"><button data-idx="2">复制项目稿</button><button class="model" data-model="2">复制模型稿</button></div></div><div class="spec">13 秒　·　5 镜　·　1,997 字符</div></header><div class="refs"><a href="../../../../ref/characters/陈诚.png" target="_blank" rel="noopener">图1　陈诚</a><a href="../../../../ref/characters/沈幼怡.png" target="_blank" rel="noopener">图2　沈幼怡</a><a href="../../../../ref/scenes/陈诚公寓玄关.jpg" target="_blank" rel="noopener">图3　陈诚公寓玄关</a><a href="../../../../ref/scenes/陈诚公寓走廊_20261025_213308.jpg" target="_blank" rel="noopener">图4　陈诚公寓走廊</a><a href="../../../../ref/props/双肩书包_20261024_182033.jpg" target="_blank" rel="noopener">图5　双肩书包</a><a href="../../../../ref/props/手机_20261026_104355.jpg" target="_blank" rel="noopener">图6　手机</a></div><details><summary>资产、现场生成与拍摄基准</summary><h4>本段资产锁定</h4><div class="technical">【参考图映射】图1=【陈诚】；图2=【沈幼怡】；图3=【陈诚公寓玄关】；图4=【陈诚公寓走廊】；图5=【双肩书包】；图6=【手机】
+角色：
+图1 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。
+图2 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，光脚穿黑色浅口平底鞋，脚背外露）。
+场景：
+图3 =【陈诚公寓玄关】  {资产库：陈诚公寓玄关}（图只取室内布局与材质。从客厅望门，白鞋柜和洞洞板在左，厨房在右。内把在左侧靠柜，铰链在右侧靠厨房，门向厨房侧内开）。
+图4 =【陈诚公寓走廊】  {资产库：陈诚公寓走廊}（走廊正对901，黑门右侧是门把和圆钮门铃，左侧铰链，门向屋里开。浅木门套，米砖通向右侧楼梯亮窗）。
+道具：
+图5 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。
+图6 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。</div><h4>本段现场生成</h4><div class="technical">1. 【陈诚】自用的旧机在左后袋，泛黄透明壳、翘白贴膜，横屏。通知页上方是未接来电的红标，下方是置顶的微信提醒。微信会话浅灰底、两条白气泡，右上角系统时钟清晰。
+2. 地砖上几滴将干的汗点，边缘留白。浅蓝碎花裙靠左肩胛的布料洇深两度。</div><h4>本段整体基准</h4><div class="technical">16:9，24fps，都市真人短剧，八月末午后，楼梯窗的白光沿门缝斜切木地板，屋里主灯熄着。旧机屏光擦亮指节，门外侧逆光让鬓角汗珠发亮，浅米地砖托起阴影。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。五镜实速硬切，读信时钟与两条消息同屏，内心独白时闭唇。掌心几下短震后停，蝉鸣里只剩低低的心声，最后两个字压轻。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。</div></details><div class="location"><h4>初始空间</h4>【陈诚公寓玄关】里，【陈诚】在白柜一侧面朝黑门，右手握内把，左手搭在短裤左后袋口。门开十厘米，门外【陈诚公寓走廊】通向门铃侧的亮窗。【沈幼怡】距门0.7米，低头，灰色【双肩书包】挂右肩外侧，胸前【手机】横屏朝门，箱杆全出。屋里读消息时，门外女孩把裸机转回去输入。开镜45mm从白柜外侧齐胯斜拍左后袋，取到黄壳边。</div><article id="m10"><div class="label"><time>0s – 2.5s</time><span>镜头01 · 10/41</span><span class="same">全片 00:18</span><span class="delta">2.5 秒</span></div><div><h3>旧机震了<span class="rev">已精修</span></h3><p>45mm手部近景，机位在【陈诚】左后侧，齐胯斜对短裤左后袋。袋口露出一线泛黄软壳，他的左手已搭在上面。旧机连震几下，他单手抽出，横着抬到胸前。镜头只随手上仰，隔着左臂看亮屏。几条未接来电的红标掠过，左拇指点进置顶的微信。画外是压着冷笑的心声，切在会话打开的一瞬。</p><p class="line dialog">[0s-2.5s]，内心独白，【陈诚】（嘴角一牵，低声冷笑一顿）：「妈？她还知道自己是妈。」</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，陈诚左后侧手部近景，黄壳旧机从短裤左后袋抽出，横着抬到胸前。镜头随手上抬，未接来电的红色提示掠过，左拇指点开置顶的微信。
+
+（音效）旧手机在掌心连震几下。
+
+陈诚（OS，冷笑，重读最后一个字）：「妈？她还知道自己是妈。」</p><h4>修订前　·　段内 0–2.5 秒</h4><p>45mm腰部以上近景，机位在白柜边齐腰，从【陈诚】左侧斜看侧脸和短裤后袋。他取出泛黄软壳的旧机，唇角朝一边很轻地挑了一下。镜头跟着左腕绕到肩后，机身横转，冷光贴着虎口映上鼻底，指节一连震了几下。画面重心随即落到屏上，两列未接来电挤在未读提示下方，拇指点开最上面的会话。右手仍握在门把上。</p></details></div></article><article id="m11"><div class="label"><time>2.5s – 7.5s</time><span>镜头02 · 11/41</span><span class="same">全片 00:20.5</span><span class="delta">5 秒</span></div><div><h3>下午一点到<span class="rev">已精修</span></h3><p>85mm微距正面特写，固定机位在【陈诚】左肩上方，斜向下拍黄壳旧机，镜轴垂直于屏面。黄壳在四周只留一道细边，拇指停在下方灰边。[2.5s-7.5s] 发信人「妈」在顶栏正中，系统时钟「14:11」在右上角。浅灰底上两条大号白色气泡同时平稳可读。上面一条「你帮妈照看一阵子，就一阵子……」下面一条「幼怡今天下午一点到，记得开门。」两行左侧齐平，末条与时钟同框，屏面反光只沿贴膜边缘走。</p><div class="trial"><div class="track"><small>屏幕排版 · 5 秒</small><button type="button" class="timer" data-seconds="5">按时长试读</button></div><div class="frame"><div class="messages"><div class="bar">妈<span>14:11</span></div><div>你帮妈照看一阵子，就一阵子……</div><div>幼怡今天下午一点到，记得开门。</div></div></div><div class="rail"><i></i></div></div><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，陈诚的旧手机屏幕正面特写，顶栏正中是妈，右上角是下午两点十一分。两条白气泡同时停稳，第二条里写的下午一点和右上角的时钟始终同框。
+
+（字幕·微信，陈诚手机）你帮妈照看一阵子，就一阵子……
+
+（字幕·微信，陈诚手机）幼怡今天下午一点到，记得开门。</p><h4>修订前　·　段内 2.5–7.5 秒</h4><p>85mm微距正面特写，固定机位在门内左肩前方，顺【陈诚】低垂的视线垂直俯拍旧机横屏。黄壳在四周只留一道细边，拇指停在下方灰边。[2.5s-7.5s] 发信人「妈」在顶栏正中，系统时钟「14:11」在右上角。浅灰底上两条大号白色气泡同时平稳可读。上面一条「你帮妈照看一阵子，就一阵子……」下面一条「幼怡今天下午一点到，记得开门。」两行左侧齐平，末条与时钟同框，屏面反光只沿贴膜边缘走。</p></details></div></article><article id="m12"><div class="label"><time>7.5s – 9s</time><span>镜头03 · 12/41</span><span class="same">全片 00:25.5</span><span class="delta">1.5 秒</span></div><div><h3>门停住了<span class="rev">已精修</span></h3><p>85mm面部近景，机位在玄关锁框内沿，齐眼斜对【陈诚】左脸。黑门活动边虚在近处，黄壳在画面下沿，唇角还挂着一丝冷笑。门缝正从十厘米收窄，他的视线从消息末行跳回右上角。[8s] 门沿猛然停住，八厘米宽的缝还透着一线白光。他唇角那点冷笑收尽，黄壳落出画面，眼睛抬起来，从门缝里找人。</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，陈诚面部近景，前景门沿正往框边合。陈诚扫回屏幕右上角，门忽然停住，还剩八厘米的缝。冷笑消失，黄壳从画面下沿落出去，陈诚抬眼找门外的沈幼怡。</p><h4>修订前　·　段内 7.5–9 秒</h4><p>85mm面部近景，机位在玄关门框内沿，齐下巴斜朝【陈诚】左侧脸，画幅下缘虚着旧机的黄壳上角。瞳孔从屏底猛地跳回顶栏，唇角那一点弧度收干净。左手往下一垂，鼻底的冷光退去，眼珠已经越过机身上沿望向画外右方的门缝。机位守在这条视线上，门隙白光接替屏光落入眼睛。</p></details></div></article><article id="m13"><div class="label"><time>9s – 11s</time><span>镜头04 · 13/41</span><span class="same">全片 00:27</span><span class="delta">2 秒</span></div><div><h3>等了多久<span class="rev">已精修</span></h3><p>65mm左侧近景，固定机位在【沈幼怡】左肩外侧，齐肩收进颊边和肩胛上缘。她低着头在【手机】上打字，画面底部只露黑色短边。额角一滴汗顺着鬓发慢慢滑，左肩微微前倾，长发顺势垂向脸侧，露出一块洇深的碎花裙料。灰色【双肩书包】挂在远侧右肩，湿痕清楚留在近处，压低的心声只给观众听。</p><p class="line dialog">[9.5s-11s]，内心独白，【陈诚】（呼吸一停，声量压低）：「一个多小时……」</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，沈幼怡左侧近景，鬓发黏在脸上，手在下沿打字。左肩略往前倾，长发垂到身前，浅蓝碎花裙贴在肩胛上，湿了一片。
+
+陈诚（OS，声量低下去）：「一个多小时……」</p><h4>修订前　·　段内 9–11 秒</h4><p>65mm胸部以上近景，机位在【沈幼怡】左侧略靠前，齐肩斜看她低垂的脸。鼻尖和额角沾了细汗，发丝贴在脸颊。她正用右手在朝自己的【手机】上打字，机身在画幅底边虚成一道黑边。灰色【双肩书包】坠在右臂后。摄影机沿左肩外侧短弧移动，落幅从垂下的长发旁露出一大片洇深的浅蓝碎花，肩胛处湿痕一直连到背后。</p></details></div></article><article id="m14"><div class="label"><time>11s – 13s</time><span>镜头05 · 14/41</span><span class="same">全片 00:29</span><span class="delta">2 秒</span></div><div><h3>只按了两下<span class="rev">已精修</span></h3><p>50mm贴地特写，机位在【沈幼怡】左脚斜前方，离地十厘米略向下。两只黑色浅口鞋并在一处，浅蓝裙摆下露出光脚背。鞋尖前几滴汗落在浅米砖上，边缘干成发白的细圈，只在中央留一点反光。独白说到“两下门铃”，她的鞋尖还在那几圈白印后面，半步也没有挪。</p><p class="line dialog">[11s-13s]，内心独白，【陈诚】（压低声，重读两下后收轻）：「就按了两下门铃。」</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，沈幼怡脚边贴地特写，黑色浅口鞋里露着光脚背。鞋尖前几滴汗点只剩发白的细圈。脚没动。
+
+陈诚（OS，低声，咬重两下）：「就按了两下门铃。」</p><h4>修订前　·　段内 11–13 秒</h4><p>40mm移轴贴地特写，固定机位在【沈幼怡】左脚斜前方约一米，离地二十厘米，镜轴平行砖面，前组下移取景。黑色浅口鞋尖并在画右，画心是浅米砖上几滴快干的汗点，外缘发白，中心还留着针尖大的一点水光。远处亮砖的接缝随热气轻晃。独白落到最后两个字，鞋尖与那几圈白印的距离始终没动。</p></details></div></article><div class="location end"><h4>本段终态</h4>【陈诚】右手握把，左手垂握黄壳旧机，视线落向门外。门缝已收至八厘米。【沈幼怡】低头，胸前横屏已转回自己，右拇指停在最后一字上方，箱、包位置没动。</div></section><section id="s4"><header><small>第 04 段　/　陈诚公寓走廊　 ·　00:31 – 00:40</small><div class="track"><h2>我可以走</h2><div class="controls"><button data-idx="3">复制项目稿</button><button class="model" data-model="3">复制模型稿</button></div></div><div class="spec">9 秒　·　5 镜　·　1,808 字符</div></header><div class="refs"><a href="../../../../ref/characters/沈幼怡.png" target="_blank" rel="noopener">图1　沈幼怡</a><a href="../../../../ref/characters/陈诚.png" target="_blank" rel="noopener">图2　陈诚</a><a href="../../../../ref/scenes/陈诚公寓走廊_20261025_213308.jpg" target="_blank" rel="noopener">图3　陈诚公寓走廊</a><a href="../../../../ref/props/手机_20261026_104355.jpg" target="_blank" rel="noopener">图4　手机</a><a href="../../../../ref/props/行李箱_20261024_180158.jpg" target="_blank" rel="noopener">图5　行李箱</a><a href="../../../../ref/props/双肩书包_20261024_182033.jpg" target="_blank" rel="noopener">图6　双肩书包</a></div><details><summary>资产、现场生成与拍摄基准</summary><h4>本段资产锁定</h4><div class="technical">【参考图映射】图1=【沈幼怡】；图2=【陈诚】；图3=【陈诚公寓走廊】；图4=【手机】；图5=【行李箱】；图6=【双肩书包】
+角色：
+图1 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，光脚穿黑色浅口平底鞋，脚背外露）。
+图2 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。
+场景：
+图3 =【陈诚公寓走廊】  {资产库：陈诚公寓走廊}（走廊正对901，黑门右侧是门把和圆钮门铃，左侧铰链，门向屋里开。浅木门套，米砖通向右侧楼梯亮窗）。
+道具：
+图4 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。
+图5 =【行李箱】  {资产库：行李箱}（一只酒红亮面竖棱硬壳箱，玫瑰金包角，双柱拉杆全程拉出）。
+图6 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。</div><h4>本段现场生成</h4><div class="technical">1. 【手机】白底大黑字，每行最多八个字位，逗号落在第一行尾。指缝的影子落在浅蓝裙料上。
+2. 她靠左肩胛的深色汗痕延至后腰，头发从一侧垂下，露出湿痕下段。门内一面暗墙。</div><h4>本段整体基准</h4><div class="technical">16:9，24fps，都市真人短剧，八月末下午两点十一分。楼梯窗的白光斜压过浅米地砖，门内熄灯，【手机】亮面占满画框时四角发白，字的边缘仍锐利。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。五镜实速硬切，先敲完最后一字，让字稳住，再看见手的颤动，嘴唇张开的一刻留静。声音由走廊深处的蝉鸣、两道隔门的气息和指尖落在箱柄上的轻响组成。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。</div></details><div class="location"><h4>初始空间</h4>【陈诚公寓走廊】宽约1.6米，面对901，右侧是门铃和通往楼梯的亮窗。黑门向里开八厘米。【沈幼怡】站在门外约0.7米，朝门低头，左掌横托胸前的【手机】，右指扶边，右肩外缘挂【双肩书包】。拉杆全出的【行李箱】在右脚斜前，四轮着地。【陈诚】在缝后，右手扣把，左手垂握黄壳旧机。女孩的裸机朝向自己，右拇指悬在最后一个字位。开镜65mm在右肘外侧向下斜俯，取手和裙料。</div><article id="m15"><div class="label"><time>0s – 1s</time><span>镜头01 · 15/41</span><span class="same">全片 00:31</span><span class="delta">1 秒</span></div><div><h3>最后一下</h3><p>65mm手部近景，机位在【沈幼怡】右肘外侧，朝胸前的左掌斜俯。横放的【手机】斜向她自己，碎花裙料铺在后面，焦点收在悬起的右拇指上。指尖从屏面上方落下，触键处白光一闪，两个拇指立刻让到短边。双腕托住机身朝门缝翻正，切在屏面刚与门板平行的一刻。</p><details class="extra"><summary>查看切镜头剧本</summary><p>切镜头，沈幼怡手部近景，拇指迟疑一下才补上最后一字，双手将横放的裸机朝门缝翻正。</p></details></div></article><article id="m16"><div class="label"><time>1s – 3.5s</time><span>镜头02 · 16/41</span><span class="same">全片 00:32</span><span class="delta">2.5 秒</span></div><div><h3>如果你不想要我</h3><p>90mm微距正面特写，固定机位在门外锁边，齐【沈幼怡】胸口朝外，镜轴垂直于【手机】横屏。两手稳稳捏住机身两端，拇指留在取景框外。白底从第一帧就铺满画幅，四角泛白。[1s-3.5s] 黑字「如果你不想要我，我可以走。」保持清晰。第一行八个字位，逗号收在行尾，余下五个字位左对齐另成一行。最后半秒仍留在这两行字上，走廊深处只有蝉声。</p><div class="trial"><div class="track"><small>屏幕排版 · 2.5 秒</small><button type="button" class="timer" data-seconds="2.5">按时长试读</button></div><div class="frame"><div class="letters">如果你不想要我，<br>我可以走。</div></div><div class="rail"><i></i></div></div><details class="extra"><summary>查看切镜头剧本</summary><p>切镜头，沈幼怡的手机屏幕正面特写，白底黑字，字号顶满屏幕，一行最多八个字位。逗号停在第一行尾，余下五个字位单独一行。
+
+（字幕·手机）如果你不想要我，我可以走。</p></details></div></article><article id="m17"><div class="label"><time>3.5s – 5.5s</time><span>镜头03 · 17/41</span><span class="same">全片 00:34.5</span><span class="delta">2 秒</span></div><div><h3>连字都在抖<span class="rev">已精修</span></h3><p>65mm手部近景，机位在门外来路侧，齐腕斜看【沈幼怡】左手。食指弯折处泛红，【手机】短边那道细亮线随指尖一抖，白屏上的字也跟着颤了一下。[4.5s] 右指松开，左手把机身贴回胸口。镜头从短边轻轻上摇，到她抿紧的嘴就停。鼻尖微红，睫毛垂下的一小片阴影落在颊侧。</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，沈幼怡手部近景，左手指节泛红，机身短边连着字行轻颤。右手刚松开，左手便把手机贴回胸前。沿短边上摇，停在抿紧的嘴和微红的鼻尖。</p><h4>修订前　·　段内 3.5–5.5 秒</h4><p>65mm手部近景，机位贴着门外来路侧，齐腕斜向左手。焦点先在【手机】的黑色短边，左手食指和中指弯折处泛红。她攥得很紧，指节却在轻颤，字行和钛边上那道细亮线一起轻颤。浅蓝裙面离掌根只有半掌远，指缝的窄影跟着抖动。[4.5s] 右指松离短边，横屏在左掌里往胸口收了一点。镜头顺着机身上沿短短上摇，越过下巴，落幅是抿紧的嘴、发红的鼻尖和垂下的睫毛在颊侧压出的一小片暗影。</p></details></div></article><article id="m18"><div class="label"><time>5.5s – 7s</time><span>镜头04 · 18/41</span><span class="same">全片 00:36.5</span><span class="delta">1.5 秒</span></div><div><h3>差一点开口<span class="rev">已精修</span></h3><p>85mm面部近景，门外机位在来路侧，齐眼斜对八厘米的门缝。浅木框虚在前景，【陈诚】半边脸贴着黑门边缘，画幅下沿收到喉结。目光从画外下方原先举屏的位置抬到她脸上，他同时吸了口气，鼻翼微张。[6s] 喉头一动，嘴唇分开一条细缝，话没出口，下唇就先收了回去。唇线重新合拢时，他还望着她。蝉声在这一下停顿里格外清晰。</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，陈诚面部近景，视线从刚才的屏面高度抬起，嘴唇分开一线，短吸一口气又合上。</p><h4>修订前　·　段内 5.5–7 秒</h4><p>85mm面部近景，门外机位在来路侧，齐眼斜对十厘米的门缝。浅木框虚在前景，【陈诚】半边脸贴着黑门边缘，画幅下沿收到喉结。目光从画外下方原先举屏的位置抬到她脸上，他同时吸了口气，鼻翼微张。[6s] 喉头一动，嘴唇分开一条细缝，话没出口，下唇就先收了回去。唇线重新合拢时，他还望着她。蝉声在这一下停顿里格外清晰。</p></details></div></article><article id="m19"><div class="label"><time>7s – 9s</time><span>镜头05 · 19/41</span><span class="same">全片 00:38</span><span class="delta">2 秒</span></div><div><h3>她要走了<span class="rev">已精修</span></h3><p>50mm腰部近景，机位在楼梯一侧，齐腰看【沈幼怡】右后方。下沿露出酒红【行李箱】的玫瑰金包角，双柱全伸，横条处在画面中央。她微微弯腰，后腰湿透的碎花裙料绷紧，右手从裙侧探出，四指扣住横条外端。拉杆接头发出一声很轻的响，中段还空着一掌宽。切在她抓牢却没把箱子带走的瞬间。</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，沈幼怡右后侧腰部近景，湿透的裙料随弯腰绷紧。沈幼怡右手扣住酒红行李箱的横条外端，拉杆全程拉出。中间还空着一掌宽，横条轻响了一下。</p><h4>修订前　·　段内 7–9 秒</h4><p>35mm腰部以下中景，机位在楼梯侧靠对墙，齐腰斜向【沈幼怡】的右后侧。取景先交代鞋尖、全伸双柱和竖棱酒红硬壳，玫瑰金包角接住窗光，四轮落在同一块浅米砖上。她左掌把横屏按在胸前，右臂向前探，上身随之弯下。镜头略抬，灰色【双肩书包】垂在右臂后。长发落向肩前，后腰那片深色湿痕被拉成一道竖线。她的右手扣住【行李箱】横条外端，中间留出一掌宽，双柱仍直立。</p></details></div></article><div class="location end"><h4>本段终态</h4>门仍开八厘米。【陈诚】右手在把上，左手握旧机，嘴唇已闭合。【沈幼怡】微俯，左手收屏至胸前，右手已扣箱柄外端，右肩带仍挂住。箱子在右脚前，拉杆全出。</div></section><section id="s5"><header><small>第 05 段　/　陈诚公寓走廊　 ·　00:40 – 00:50</small><div class="track"><h2>我这儿不是民宿</h2><div class="controls"><button data-idx="4">复制项目稿</button><button class="model" data-model="4">复制模型稿</button></div></div><div class="spec">10 秒　·　5 镜　·　1,917 字符</div></header><div class="refs"><a href="../../../../ref/characters/陈诚.png" target="_blank" rel="noopener">图1　陈诚</a><a href="../../../../ref/characters/沈幼怡.png" target="_blank" rel="noopener">图2　沈幼怡</a><a href="../../../../ref/scenes/陈诚公寓走廊_20261025_213308.jpg" target="_blank" rel="noopener">图3　陈诚公寓走廊</a><a href="../../../../ref/props/行李箱_20261024_180158.jpg" target="_blank" rel="noopener">图4　行李箱</a><a href="../../../../ref/props/双肩书包_20261024_182033.jpg" target="_blank" rel="noopener">图5　双肩书包</a><a href="../../../../ref/props/手机_20261026_104355.jpg" target="_blank" rel="noopener">图6　手机</a></div><details><summary>资产、现场生成与拍摄基准</summary><h4>本段资产锁定</h4><div class="technical">【参考图映射】图1=【陈诚】；图2=【沈幼怡】；图3=【陈诚公寓走廊】；图4=【行李箱】；图5=【双肩书包】；图6=【手机】
+角色：
+图1 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。
+图2 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，光脚穿黑色浅口平底鞋，脚背外露）。
+场景：
+图3 =【陈诚公寓走廊】  {资产库：陈诚公寓走廊}（走廊正对901，黑门右侧是门把和圆钮门铃，左侧铰链，门向屋里开。浅木门套，米砖通向右侧楼梯亮窗）。
+道具：
+图4 =【行李箱】  {资产库：行李箱}（一只酒红亮面竖棱硬壳箱，玫瑰金包角，双柱拉杆全程拉出）。
+图5 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。
+图6 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。</div><h4>本段现场生成</h4><div class="technical">1. 门内一小块暗墙和浅木门槛，门套顶沿有一层浮灰。
+2. 【手机】从胸前落到身侧时屏幕熄灭，黑色玻璃上留一小块窗光。</div><h4>本段整体基准</h4><div class="technical">16:9，24fps，都市真人短剧，八月末下午两点十一分。浅米地砖接住硬边窗光，门内主灯熄着，低饱和暖灰里只有箱角闪一点暖金。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。五镜实速硬切，讥讽声从手部连回脸上，门关得快，门外多留两秒。走廊里蝉声连续，门板撞框的低响后才有锁舌入扣的脆音，最后听见近处很轻的一口气。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。</div></details><div class="location"><h4>初始空间</h4>【陈诚公寓走廊】净宽约1.6米，面对901门板，楼梯亮窗在右。黑门向里开八厘米，活动边在门铃侧。【陈诚】在门内木地板上，右手握把，左手垂握旧机。【沈幼怡】在门外约0.7米面门微俯，左手把【手机】收在胸前，右手扣住右脚斜前【行李箱】的横条外端，箱轮落地，拉杆全出。【双肩书包】挂在右肩外缘。开镜85mm从来路侧齐眼斜看锁边，黑门遮掉他半边脸。</div><article id="m20"><div class="label"><time>0s – 2s</time><span>镜头01 · 20/41</span><span class="same">全片 00:40</span><span class="delta">2 秒</span></div><div><h3>我这儿不是民宿<span class="rev">已精修</span></h3><p>85mm面部近景，门外来路侧机位齐眼，沿黑门锁边斜看【陈诚】。前景木框压住画右，下沿留到白色袖口。视线本来斜向画外下方，箱柄轻响的尾音一落，肩线绷了起来。他把脸向画左偏开，盯住贴得很近的木框，吸进一口气。下巴微扬，嘴唇开合不大，最后一个字收得很硬，嘴角勉强挑起一点。</p><p class="line dialog">[0.5s-2s]，【陈诚】（偏开下巴，负气压住尾字）：「我这儿不是民宿。」</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，陈诚面部近景，白衣肩线绷紧。陈诚避开沈幼怡的眼睛，盯着门框说完第一句，嘴角硬挑起一点。
+
+陈诚（负气，尾字压实）：「我这儿不是民宿。」</p><h4>修订前　·　段内 0–2 秒</h4><p>85mm面部近景，门外来路侧机位齐眼，沿黑门锁边斜看【陈诚】。前景木框压住画右，下沿留到白色袖口。视线本来斜向画外下方，听见箱柄轻响，肩线绷了起来。他把脸向画左偏开，盯住贴得很近的木框，吸进一口气。下巴微扬，嘴唇开合不大，最后一个字收得很硬。</p></details></div></article><article id="m21"><div class="label"><time>2s – 4.5s</time><span>镜头02 · 21/41</span><span class="same">全片 00:42</span><span class="delta">2.5 秒</span></div><div><h3>讥讽落在她手上<span class="rev">已精修</span></h3><p>85mm手部特写，门外机位在来路侧，齐腰平视【沈幼怡】扣住【行李箱】的右手。画左是一道失焦的门缝，玫瑰金双柱全伸，横条中段空着。讥讽声从画左上方门内传来，手指从小指起一根根往横条外端收紧，绷起的手背上浮出一道青筋。横条中间始终空出一掌宽，立柱上的亮线稳稳停在同一处。</p><p class="line dialog">[2.5s-4.5s]，画外音，【陈诚】（画左门内，低声带冷笑）：「沈家半层酒店都开得起，」</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，沈幼怡手部特写，讥讽声从门里传来。沈幼怡右手四指依次收紧，手背的筋浮起，行李箱拉杆全程拉出，横条中段仍空着。
+
+陈诚（画外，门内，带一点冷笑）：「沈家半层酒店都开得起，」</p><h4>修订前　·　段内 2–4.5 秒</h4><p>85mm手部特写，门外机位在来路侧，齐腰平视【沈幼怡】扣住【行李箱】的右手。画左是一道失焦的门缝，玫瑰金双柱全伸，横条中段空着。讥讽声从画左上方门内传来，手指从小指起一根根往横条外端收紧，绷起的手背上浮出一道青筋。硬壳边沿的窗光仍落在原处，轮子没有挪动。</p></details></div></article><article id="m22"><div class="label"><time>4.5s – 6s</time><span>镜头03 · 22/41</span><span class="same">全片 00:44.5</span><span class="delta">1.5 秒</span></div><div><h3>话里最后一根刺</h3><p>85mm面部近景，门外机位在来路一侧齐眼斜拍锁边。【陈诚】侧着脸，焦点留在露出的一边眼睛和唇角，鼻梁另一侧隐入门内的暗处。问句紧跟上来，眼神仍钉在近处的木框上。嘴角那点笑意先退下去，最后一个字才从牙关里挤出来。肩膀向前一送，切在黑门开始遮住脸的瞬间。</p><p class="line dialog">[4.5s-6s]，【陈诚】（笑意收住，接着咬重末字）：「缺这点住宿费？」</p><details class="extra"><summary>查看切镜头剧本</summary><p>切镜头，陈诚面部近景，门缝外的白光照亮一边嘴角。陈诚盯着木框，嘴角那一点讥笑先退下去，末字才咬出来。
+
+陈诚（接上句，咬重末字）：「缺这点住宿费？」</p></details></div></article><article id="m23"><div class="label"><time>6s – 7.5s</time><span>镜头04 · 23/41</span><span class="same">全片 00:46</span><span class="delta">1.5 秒</span></div><div><h3>砰<span class="rev">已精修</span></h3><p>32mm门板正面中景，机位靠走廊对墙，齐肩正对黑门上半扇，把门套上沿也收入画。画右下角只留【沈幼怡】一小片虚焦的头发和灰包边。门板从里面猛推过来，八厘米的开口迅速合成一条黑线。[6.5s] 门板砰地撞实门框，紧跟一声锁舌入槽的脆响。缝口的风断了，发梢贴回灰带。木套顶沿这才震下一层细灰，先在暗门面前亮了一瞬，散入斜光里。</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，901门板正面中景，黑门猛地撞回框里。发梢被挡断的风带回灰色肩带上，木框上沿震下一层薄灰。
+
+（音效）砰！</p><h4>修订前　·　段内 6–7.5 秒</h4><p>32mm门板正面中景，机位靠走廊对墙，齐肩正对黑门上半扇，把门套上沿也收入画。画右下角只留【沈幼怡】一小片虚焦的头发和灰包边。门板从里面猛推过来，十厘米的开口迅速合成一条黑线。[6.5s] 门板砰地撞实门框，紧跟一声锁舌入槽的脆响。缝口的风断了，发梢贴回灰带。木套顶沿这才震下一层细灰，先在暗门面前亮了一瞬，散入斜光里。</p></details></div></article><article id="m24"><div class="label"><time>7.5s – 10s</time><span>镜头05 · 24/41</span><span class="same">全片 00:47.5</span><span class="delta">2.5 秒</span></div><div><h3>箱轮没转</h3><p>40mm腰部以上中景，机位在走廊楼梯一侧，齐胸朝闭合的门斜拍。走廊只剩【沈幼怡】一个人，灰色【双肩书包】的带子停在右肩外缘。她还微微俯着身，肩膀纹丝不动，只有领口随着很浅的一口气轻轻起伏。左手的【手机】从胸前垂到裙侧，屏光熄灭。摄影机随这只手向下俯，经过右手扣着的【行李箱】横条，落在纹丝未动的箱轮、两只黑鞋和门槛之间那段亮砖上。鞋尖仍然朝着关死的门缝。</p><details class="extra"><summary>查看切镜头剧本</summary><p>切镜头，沈幼怡侧面中景，陈诚已经被门板隔住。镜头随沈幼怡垂下的手机俯到酒红行李箱，拉杆全程拉出。箱轮没转，鞋尖仍对着门缝。</p></details></div></article><div class="location end"><h4>本段终态</h4>黑门已合严，锁舌入扣。【沈幼怡】仍在门外约0.7米，左手垂握暗屏，右手扣着全伸箱柄，灰包仍在右肩。【陈诚】在门内，右手仍搭着内把，旧机仍在左手。</div></section><section id="s6"><header><small>第 06 段　/　陈诚公寓玄关　 ·　00:50 – 01:02</small><div class="track"><h2>关我屁事</h2><div class="controls"><button data-idx="5">复制项目稿</button><button class="model" data-model="5">复制模型稿</button></div></div><div class="spec">12 秒　·　5 镜　·　1,925 字符</div></header><div class="refs"><a href="../../../../ref/characters/陈诚.png" target="_blank" rel="noopener">图1　陈诚</a><a href="../../../../ref/characters/沈幼怡.png" target="_blank" rel="noopener">图2　沈幼怡</a><a href="../../../../ref/scenes/陈诚公寓玄关.jpg" target="_blank" rel="noopener">图3　陈诚公寓玄关</a><a href="../../../../ref/scenes/陈诚公寓走廊_20261025_213308.jpg" target="_blank" rel="noopener">图4　陈诚公寓走廊</a><a href="../../../../ref/props/行李箱_20261024_180158.jpg" target="_blank" rel="noopener">图5　行李箱</a><a href="../../../../ref/props/双肩书包_20261024_182033.jpg" target="_blank" rel="noopener">图6　双肩书包</a><a href="../../../../ref/props/手机_20261026_104355.jpg" target="_blank" rel="noopener">图7　手机</a></div><details><summary>资产、现场生成与拍摄基准</summary><h4>本段资产锁定</h4><div class="technical">【参考图映射】图1=【陈诚】；图2=【沈幼怡】；图3=【陈诚公寓玄关】；图4=【陈诚公寓走廊】；图5=【行李箱】；图6=【双肩书包】；图7=【手机】
+角色：
+图1 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。
+图2 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，光脚穿黑色浅口平底鞋，脚背外露）。
+场景：
+图3 =【陈诚公寓玄关】  {资产库：陈诚公寓玄关}（图只取室内布局与材质。从客厅望门，白鞋柜和洞洞板在左，厨房在右。内把在左侧靠柜，铰链在右侧靠厨房，门向厨房侧内开）。
+图4 =【陈诚公寓走廊】  {资产库：陈诚公寓走廊}（走廊正对901，黑门右侧是门把和圆钮门铃，左侧铰链，门向屋里开。浅木门套，米砖通向右侧楼梯亮窗）。
+道具：
+图5 =【行李箱】  {资产库：行李箱}（一只酒红亮面竖棱硬壳箱，玫瑰金包角，双柱拉杆全程拉出）。
+图6 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。
+图7 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。</div><h4>本段现场生成</h4><div class="technical">1. 门内猫眼有暗铜圆圈，白柜靠门一侧有一枚小挂钩，齐腰挂着一串短钥匙，柜顶略高于腰。
+2. 黄壳旧机有一角翘起的贴膜。窗帘只透一线白，黑门底边留着极细的走廊光。</div><h4>本段整体基准</h4><div class="technical">16:9，24fps，都市真人短剧，八月末午后。屋里主灯熄着，窗帘缝的冷光顺着白柜反到脸上，猫眼里才有大块白光和浅蓝裙色。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。五镜实速硬切，狠话在门板前落下，直接跳切到眼睛贴住猫眼，省去转身。独白闭唇。隔门蝉声很闷，鼻息贴近门板，左肘擦过钥匙才有金属声，急话冲着门。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。</div></details><div class="location"><h4>初始空间</h4>从【陈诚公寓玄关】望门，左边白鞋柜、右侧厨房，黑门紧闭，锁舌入扣。【陈诚】面门，右手在内把上，左手垂握旧机，双脚落木地板。门外【陈诚公寓走廊】里，【沈幼怡】距门0.7米，右肩挂【双肩书包】，左手垂握暗屏【手机】，右手扣住右脚斜前【行李箱】的横条外端，双柱全伸。开镜40mm从客厅靠白柜一侧齐胯对准短裤左后袋，门板在他面前。</div><article id="m25"><div class="label"><time>0s – 3.5s</time><span>镜头01 · 25/41</span><span class="same">全片 00:50</span><span class="delta">3.5 秒</span></div><div><h3>关我屁事<span class="rev">已精修</span></h3><p>40mm胯部近景，机位在白柜外侧，齐胯对准【陈诚】左后袋，黄壳旧机在左手。他松开门把，左手把旧机塞进袋口，手抽出时机壳已沉进黑布里。镜头随他转身上摇，在侧脸收稳，后背靠实门板。他闭眼，重重地从鼻子里吐出一口气，嘴唇抿紧。心声越说越硬，末字落下双眼猛地睁开，落幅只留睁眼的侧脸，跳切省去转身。</p><p class="line dialog">[0.5s-3.5s]，内心独白，【陈诚】（闭眼压火，短句逐字落重）：「什么破事！我妈答应的，关我屁事！」</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，陈诚左后侧胯部近景，右手松开内把，左手将黄壳旧机塞进短裤左后袋。随转身上摇到侧脸，陈诚靠在门板上闭眼吐气，独白末字落下，双眼突然睁开。
+
+陈诚（OS，压着火，一句比一句硬）：「什么破事！我妈答应的，关我屁事！」</p><h4>修订前　·　段内 0–3.5 秒</h4><p>40mm胸部以上近景，机位在开放厨房一侧，齐胸斜拍黑门。【陈诚】松开内把，转身时左手将黄壳旧机塞回短裤后袋。肩背撞实门板，后脑轻轻往后一磕。冷光贴着侧脸，眼睛闭紧，鼻腔里重重出一口气，嘴唇抿住。独白越说越硬，最后一个字刚落，眼睛突然睁开。立即跳切到眼睛贴住猫眼。</p></details></div></article><article id="m26"><div class="label"><time>3.5s – 4.5s</time><span>镜头02 · 26/41</span><span class="same">全片 00:53.5</span><span class="delta">1 秒</span></div><div><h3>眼睛倒很诚实</h3><p>85mm侧脸特写，机位在门内厨房侧，贴门板齐眼横拍。跳切起幅时【陈诚】已经转过身，右眼紧贴画左的暗铜色猫眼，鼻尖离门板只剩一指。额前碎发垂到眉骨，右眼一下睁大，睫毛的影子压在铜圈内侧，仅余一点亮光。鼻息碰到门板，短短一响，随即切进圆形视野。</p><details class="extra"><summary>查看切镜头剧本</summary><p>切镜头，陈诚侧脸特写，右眼已经贴在猫眼上。睫毛压住铜圈里一点亮光。</p></details></div></article><article id="m27"><div class="label"><time>4.5s – 7s</time><span>镜头03 · 27/41</span><span class="same">全片 00:54.5</span><span class="delta">2.5 秒</span></div><div><h3>她正往里看</h3><p>8mm圆周鱼眼主观特写，固定机位在猫眼内，镜轴略向下朝走廊对墙，圆形视野四角全黑，靠边的砖缝弯成弧线。【沈幼怡】还立在门前，灰色【双肩书包】挂右肩，右掌扣在【行李箱】全伸横条外端，左手的【手机】垂在裙边，屏已熄。[6s] 她头还低着，眼睛先抬起来，瞳孔正对圆心。亮窗在发梢勾出一圈白边，视线稳稳停住。</p><details class="extra"><summary>查看切镜头剧本</summary><p>切镜头，猫眼圆形视野特写，沈幼怡站在原处，左手垂握手机，右手仍搭着行李箱，拉杆全程拉出。沈幼怡一抬眼，目光正对圆心。</p></details></div></article><article id="m28"><div class="label"><time>7s – 10.5s</time><span>镜头04 · 28/41</span><span class="same">全片 00:57</span><span class="delta">3.5 秒</span></div><div><h3>一声脆响<span class="rev">已精修</span></h3><p>35mm腰部以上中景，机位在开放厨房外侧，斜朝黑门和白柜间的窄角。起幅【陈诚】的右眼刚离开猫眼，他向左后方急退半步，左肘往外一张。[8s] 手肘擦到腰高的柜侧挂钩，钥匙相碰，叮的一声。他缩了缩脖子，第一声脱口而出。脸还冲着门，嘴里追出后半句，视线却先落到了柜旁的横把上。</p><p class="line dialog">[8s-10.5s]，【陈诚】（失声一顿，后半句急促）：「靠！听不懂人话是吧！」</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，陈诚腰部以上中景，陈诚往左后方一闪，左肘擦过白鞋柜侧边的钥匙串。叮的一声，陈诚缩了下脖子，冲着门板脱口骂出来。
+
+陈诚（失声，后半句挤着气）：「靠！听不懂人话是吧！」</p><h4>修订前　·　段内 7–10.5 秒</h4><p>40mm肩部近景，玄关靠厨房一侧机位齐肩，朝白柜与黑门交角拍。【陈诚】起幅还贴着门，猛地向左后方退半步，膝盖一曲，身体向下沉。镜头随他短促后撤，左后肩碰上柜角才收稳。[7.5s] 柜门把上的钥匙叮地碰在一起，在下沿大幅摆动。他一缩脖子，短促的第一声冲了出来，停一口气，朝门板把问句挤出去，背却塌了下来。</p></details></div></article><article id="m29"><div class="label"><time>10.5s – 12s</time><span>镜头05 · 29/41</span><span class="same">全片 01:00.5</span><span class="delta">1.5 秒</span></div><div><h3>骂完手就伸过去了<span class="rev">已精修</span></h3><p>65mm手部近景，机位在柜前，齐把手高斜对门的活动边，画左下是余晃渐小的钥匙，画心只有一根黑色内把。【陈诚】右手斜伸入画，掌心落在把手上，四指一下从底下扣住。停在掌根将要下压的那一刻，横把还平着，门缝仍然是暗的。</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，陈诚右手近景，画边的钥匙还在轻晃。陈诚右手探到白鞋柜旁的门锁上，四指一下扣紧横把。</p><h4>修订前　·　段内 10.5–12 秒</h4><p>65mm手部近景，机位在白柜外沿，齐门把高度顺着木框向锁边看。近处的钥匙串还在摆，金属齿偶尔擦到一起。焦点在画心那根黑色横把上。【陈诚】右手从柜角上方伸过去，越过晃动的虚影，掌心罩住把手，四指从下边扣紧。切在掌根刚准备下压的一刻，横把仍平。</p></details></div></article><div class="location end"><h4>本段终态</h4>黑门关严。【陈诚】在门左柜角弓着肩，右手已搭内把，左手空着，黄壳旧机在左后袋。钥匙将停。门外女孩仍站原处，右手搭横条，左手拿暗屏，灰包挂右肩。</div></section><section id="s7"><header><small>第 07 段　/　陈诚公寓走廊　 ·　01:02 – 01:14</small><div class="track"><h2>烫手也得接</h2><div class="controls"><button data-idx="6">复制项目稿</button><button class="model" data-model="6">复制模型稿</button></div></div><div class="spec">12 秒　·　5 镜　·　2,117 字符</div></header><div class="refs"><a href="../../../../ref/characters/陈诚.png" target="_blank" rel="noopener">图1　陈诚</a><a href="../../../../ref/characters/沈幼怡.png" target="_blank" rel="noopener">图2　沈幼怡</a><a href="../../../../ref/scenes/陈诚公寓玄关.jpg" target="_blank" rel="noopener">图3　陈诚公寓玄关</a><a href="../../../../ref/scenes/陈诚公寓走廊_20261025_213308.jpg" target="_blank" rel="noopener">图4　陈诚公寓走廊</a><a href="../../../../ref/props/行李箱_20261024_180158.jpg" target="_blank" rel="noopener">图5　行李箱</a><a href="../../../../ref/props/双肩书包_20261024_182033.jpg" target="_blank" rel="noopener">图6　双肩书包</a><a href="../../../../ref/props/手机_20261026_104355.jpg" target="_blank" rel="noopener">图7　手机</a></div><details><summary>资产、现场生成与拍摄基准</summary><h4>本段资产锁定</h4><div class="technical">【参考图映射】图1=【陈诚】；图2=【沈幼怡】；图3=【陈诚公寓玄关】；图4=【陈诚公寓走廊】；图5=【行李箱】；图6=【双肩书包】；图7=【手机】
+角色：
+图1 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。
+图2 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，光脚穿黑色浅口平底鞋，脚背外露）。
+场景：
+图3 =【陈诚公寓玄关】  {资产库：陈诚公寓玄关}（图只取室内布局与材质。从客厅望门，白鞋柜和洞洞板在左，厨房在右。内把靠左侧白柜，铰链靠右侧厨房，门向内开）。
+图4 =【陈诚公寓走廊】  {资产库：陈诚公寓走廊}（走廊正对901，黑门右侧是门把和圆钮门铃，左侧铰链，门向屋里开。浅木门套，米砖通向右侧楼梯亮窗）。
+道具：
+图5 =【行李箱】  {资产库：行李箱}（一只酒红亮面竖棱硬壳箱，玫瑰金包角，双柱拉杆全程拉出）。
+图6 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。
+图7 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。</div><h4>本段现场生成</h4><div class="technical">1. 门锁内侧的黑横把与斜面锁舌，门槛处一条窄金属压条分开浅木地板和浅米地砖。
+2. 门上方的缓闭器带短暂停留，打开时门扇停在厨房侧。拉杆横条靠近金属立柱的一端晒得发烫，亮边随着手的遮挡收窄。</div><h4>本段整体基准</h4><div class="technical">16:9，24fps，都市真人短剧，八月末午后，走廊闷热。主灯熄着，楼梯窗斜光从门缝铺进玄关，米砖反光托起鼻尖和下巴，低饱和暖灰。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。五镜实速硬切，碰到箱柄反应要快，给抬眼前的迟疑留两秒。锁舌缩回一响，门外蝉鸣骤清，箱柄受力轻响，一短一长两句催促都从门口传来。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。</div></details><div class="location"><h4>初始空间</h4>从【陈诚公寓玄关】看，黑门左侧是白鞋柜，右侧是厨房。门关严，锁舌入扣，横把靠柜，主灯熄着。【陈诚】在柜边弓肩朝门，左手空着，右手已扣内把，柜侧挂钩上的钥匙将停。门外【陈诚公寓走廊】宽约1.6米，楼梯窗在门铃一侧。【沈幼怡】在门外约0.7米面门站着，灰色【双肩书包】挂在右肩外缘，左手垂握【手机】，右手扣着【行李箱】横条外端，酒红箱立在右脚斜前，双杆全出。开镜40mm在柜前齐把高，斜朝锁边，门扇遮住整个走廊。</div><article id="m30"><div class="label"><time>0s – 1.5s</time><span>镜头01 · 30/41</span><span class="same">全片 01:02</span><span class="delta">1.5 秒</span></div><div><h3>这一次开大了<span class="rev">已精修</span></h3><p>40mm门锁内侧特写，机位在白柜前，齐把手高沿木框斜看内把，门扇扫过的区域在镜头右侧。【陈诚】右掌压下横把，先听见锁舌缩回的一声咔。柜边裂出一道亮缝，门扇向屋里转，内把从画右退出。固定机位透过渐宽的开口看见外面的浅米砖，一道白光越过金属压条，蝉声明显近了。</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，陈诚右手与门锁特写，掌根一压，咔一声。柜旁的锁边离开门框，黑门往厨房一侧拉开，走廊白光铺进玄关。</p><h4>修订前　·　段内 0–1.5 秒</h4><p>40mm门锁内侧特写，机位在白柜前，齐横把高度沿木框斜拍，画心留给把手与门框相接的窄边。【陈诚】右手已经扣牢横把，掌根一下压到底，先听见锁舌缩回的一声咔。黑门被拉向屋内，活动边离开木框，刚缩平的斜舌才露出来。镜头随门沿后撤小半步，略往下俯，开口从一线放到一肩宽，落幅是门外发白的米砖与越过金属压条的亮带。蝉声一下近了。</p></details></div></article><article id="m31"><div class="label"><time>1.5s – 3s</time><span>镜头02 · 31/41</span><span class="same">全片 01:03.5</span><span class="delta">1.5 秒</span></div><div><h3>把路让出来<span class="rev">已精修</span></h3><p>32mm侧面中景，机位在走廊来路侧，齐腰斜看门口。门口已经让出约七十厘米宽的空隙。【陈诚】右手稳住内把，侧肩贴近门扇，锁边让出一条完整通道。酒红【行李箱】就在门槛外，双杆全伸。【沈幼怡】左手的【手机】垂在裙侧，右手扣住横条外端。他俯身，左臂从门内探出。切在指尖离金属立柱还有两指宽时。</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，陈诚侧面中景，右手稳着内把，侧身贴向门扇，左手直取沈幼怡右脚斜前方的酒红行李箱，拉杆全程拉出。指尖快挨到金属时切走。</p><h4>修订前　·　段内 1.5–3 秒</h4><p>32mm侧面中景，机位在走廊来路侧，齐腰斜对门洞，视线顺锁边空隙向里。黑门已经开到一肩宽。【陈诚】右手稳住内把，脚踩门内木地板，转肩贴向门扇，让开锁边的半个门洞。他上身顺势向外俯，左臂伸向画面中央的【行李箱】。双柱全伸，酒红亮面硬壳顶角反出一道玫瑰金亮光。【沈幼怡】左手的【手机】垂在裙侧，右手扣在横条外端。切在他的左指尖离横条还有两指宽的一刻。</p></details></div></article><article id="m32"><div class="label"><time>3s – 6s</time><span>镜头03 · 32/41</span><span class="same">全片 01:05</span><span class="delta">3 秒</span></div><div><h3>烫也不松手</h3><p>85mm手部近景，固定机位在走廊来路侧，齐拉杆横条，斜对两手之间空出的那一掌宽。画左上是从门内伸来的左手，画右是扣住外端的右手，玫瑰金双柱竖在下沿。[3.5s] 【陈诚】左手指尖刚挨到靠柱处的热金属就弹开，手腕往自己身侧甩了一下。横条仍由【沈幼怡】右手扶着。[4.5s] 他的左手从上方换个角度落下，虎口先卡住中段，四指才从下方合拢，指节压白。[5.5s] 她的右指沿外端松开，退出画右，横条高度始终没变，留他一只左手握实。</p><p class="line dialog">[5.5s-6s]，画外音，【陈诚】（画左上方压火，短促甩出）：「麻烦！」</p><details class="extra"><summary>查看切镜头剧本</summary><p>切镜头，两人手部近景，陈诚左指碰到行李箱靠柱处的热金属就弹开，拉杆全程拉出。陈诚甩一下手，用虎口卡住横条中段，四指握实，沈幼怡的右手才从外端松开。
+
+陈诚（画外，短促，甩出来）：「麻烦！」</p></details></div></article><article id="m33"><div class="label"><time>6s – 8.5s</time><span>镜头04 · 33/41</span><span class="same">全片 01:08</span><span class="delta">2.5 秒</span></div><div><h3>她还不敢信</h3><p>70mm胸部以上近景，门外机位贴门墙齐眼斜拍【沈幼怡】。她垂着头，面前的箱柄已经落在画外下方，右肩【双肩书包】的带子还停在肩头外缘。两秒里她都没迈步，只有领口随一口气轻轻动了一下。楼梯窗的白光落在颧骨和微红的鼻尖。[8s] 眼珠突然抬起来，往门内略高处飞快一瞟，马上又垂下，睫毛轻轻一颤。</p><details class="extra"><summary>查看切镜头剧本</summary><p>切镜头，沈幼怡面部近景，沈幼怡僵在门外两秒，忽然抬眼瞟了陈诚一下，随即又垂下眼睫。</p></details></div></article><article id="m34"><div class="label"><time>8.5s – 12s</time><span>镜头05 · 34/41</span><span class="same">全片 01:10.5</span><span class="delta">3.5 秒</span></div><div><h3>进不进</h3><p>65mm胸部以上近景，机位在走廊来路侧，略低于【陈诚】下巴，沿门框斜朝屋内。白柜一角虚在他身后，近处画幅下缘压着一小截灰包带。他的身体侧着，左肩略低，手臂朝箱柄方向伸着，视线越过包带，落在画外右上方的楼梯口。短问句出口时，他把下巴向屋里一抬，停半拍。后半句连着送出来，音量比开头低，眉心还紧，眼睛始终避开近处。末字落稳，头偏回半寸，肩膀还给门口让着空。</p><p class="line dialog">[8.5s-12s]，【陈诚】（抬下巴，压低声连着催）：「进不进？中暑了我可没钱送你去医院。」</p><details class="extra"><summary>查看切镜头剧本</summary><p>切镜头，陈诚胸部以上近景，左肩被箱柄牵低，陈诚朝屋里抬下巴，目光始终越过沈幼怡的肩，落在楼梯那头。
+
+陈诚（嘴硬，后半句放低）：「进不进？中暑了我可没钱送你去医院。」</p></details></div></article><div class="location end"><h4>本段终态</h4>门已向里开约七十厘米。【陈诚】在门内侧身，右手稳把，左手已握实箱柄中段，箱轮仍在门外，双杆全出。【沈幼怡】右手已空，左手暗屏垂在裙侧，右肩挂包，双脚仍在门外，眼睛已垂下。</div></section><section id="s8"><header><small>第 08 段　/　陈诚公寓走廊　 ·　01:14 – 01:22</small><div class="track"><h2>这回轻轻关</h2><div class="controls"><button data-idx="7">复制项目稿</button><button class="model" data-model="7">复制模型稿</button></div></div><div class="spec">8 秒　·　3 镜　·　1,686 字符</div></header><div class="refs"><a href="../../../../ref/characters/沈幼怡.png" target="_blank" rel="noopener">图1　沈幼怡</a><a href="../../../../ref/characters/陈诚.png" target="_blank" rel="noopener">图2　陈诚</a><a href="../../../../ref/scenes/陈诚公寓走廊_20261025_213308.jpg" target="_blank" rel="noopener">图3　陈诚公寓走廊</a><a href="../../../../ref/scenes/陈诚公寓玄关.jpg" target="_blank" rel="noopener">图4　陈诚公寓玄关</a><a href="../../../../ref/props/行李箱_20261024_180158.jpg" target="_blank" rel="noopener">图5　行李箱</a><a href="../../../../ref/props/双肩书包_20261024_182033.jpg" target="_blank" rel="noopener">图6　双肩书包</a><a href="../../../../ref/props/手机_20261026_104355.jpg" target="_blank" rel="noopener">图7　手机</a></div><details><summary>资产、现场生成与拍摄基准</summary><h4>本段资产锁定</h4><div class="technical">【参考图映射】图1=【沈幼怡】；图2=【陈诚】；图3=【陈诚公寓走廊】；图4=【陈诚公寓玄关】；图5=【行李箱】；图6=【双肩书包】；图7=【手机】
+角色：
+图1 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，光脚穿黑色浅口平底鞋，脚背外露）。
+图2 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。
+场景：
+图3 =【陈诚公寓走廊】  {资产库：陈诚公寓走廊}（走廊正对901，黑门右侧是门把和圆钮门铃，左侧铰链，门向屋里开。浅木门套，米砖通向右侧楼梯亮窗）。
+图4 =【陈诚公寓玄关】  {资产库：陈诚公寓玄关}（图只取室内布局与材质。从客厅望门，白鞋柜和洞洞板在左，厨房在右。内把在左侧靠柜，铰链在右侧靠厨房，门向厨房侧内开）。
+道具：
+图5 =【行李箱】  {资产库：行李箱}（一只酒红亮面竖棱硬壳箱，玫瑰金包角，双柱拉杆全程拉出）。
+图6 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。
+图7 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。</div><h4>本段现场生成</h4><div class="technical">1. 一条窄金属门槛压条，外接浅米砖，内接浅木地板。门外鞋尖前留着干透的几圈浅白汗印。
+2. 黑门外侧，圆猫眼上方是一块窄金属门牌，深色数字居中。顶端缓闭器让门扇短暂停留，随后缓缓回位。</div><h4>本段整体基准</h4><div class="technical">16:9，24fps，都市真人短剧，八月末午后，低饱和暖灰。楼梯窗的白光斜切走廊地面，玄关主灯熄着，屋内窗缝冷光落在白衣肩背。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。三镜实速硬切，鞋底轻顿，箱轮先落木，包角入门再关门，最后推近门牌。近处是胶底擦过金属、箱轮落木和锁舌入槽的轻响，关门后走廊里仍听见远处亮窗传来的蝉声。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。</div></details><div class="location"><h4>初始空间</h4>从【陈诚公寓走廊】面朝901，门铃和楼梯窗在右，黑门朝【陈诚公寓玄关】内开，开口宽约七十厘米。门槛里是木地板，白鞋柜靠锁边。【陈诚】侧身在门内，右手稳内把，左手扣住【行李箱】的全伸横条，箱轮仍在门外。【沈幼怡】低头立在距门约0.7米处，右手空着，右肩挂【双肩书包】，左手垂握【手机】。箱子在她右脚斜前，靠锁边，她左脚前方靠门扇侧留空。开镜50mm在门槛靠门扇一端离地八厘米，斜对左鞋尖，箱轮在画外。</div><article id="m35"><div class="label"><time>0s – 1.5s</time><span>镜头01 · 35/41</span><span class="same">全片 01:14</span><span class="delta">1.5 秒</span></div><div><h3>鞋尖先试一下<span class="rev">已精修</span></h3><p>50mm贴地脚部特写，机位在门槛靠门扇的一端，离地八厘米斜望门外。金属压条内侧露出浅木地板，外面浅米砖上有几圈干透的汗印。【沈幼怡】先探出左脚，黑色浅口鞋在门扇侧点到压条，脚背绷直。鞋尖停住，右脚仍在外面承重，锁边那条路空着。</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，沈幼怡脚部贴地特写，靠门扇一侧，沈幼怡的左鞋尖在门槛金属条上轻轻一顿。右脚还踩在门外的砖面上。</p><h4>修订前　·　段内 0–1.5 秒</h4><p>50mm贴地脚部特写，固定机位在门槛靠门扇的一端，离地八厘米，沿金属压条向外斜拍。压条里面露出一线浅木地板，外侧浅米砖上，鞋尖前的汗点只剩一圈圈干透的白印。【沈幼怡】右脚从白印上方迈出，黑色浅口鞋尖先越过门槛，前掌擦到金属条，轻轻顿了一下。脚跟随即落在外沿，左脚仍在门外承重，右鞋尖只探进一小截。</p></details></div></article><article id="m36"><div class="label"><time>1.5s – 5s</time><span>镜头02 · 36/41</span><span class="same">全片 01:15.5</span><span class="delta">3.5 秒</span></div><div><h3>先把箱子带进去<span class="rev">已精修</span></h3><p>24mm低位中景，机位在走廊来路侧靠对墙处，齐膝斜看压条，起幅上沿收到箱柄。近处是【沈幼怡】停着的左鞋尖，远处是【行李箱】窄边。【陈诚】松把后门扇短暂停住。白衣下摆外的左手扣紧全伸拉杆，他的脚向屋里退，酒红箱沿锁边向内，离鞋尖还有一掌宽。[3s] 后轮越槛落木，箱尾让开。她这才移重心跟进去。镜头随脚步抬到腰侧，左手的【手机】贴着裙边，落幅只剩【双肩书包】下角还在门框外。</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，门口低位中景，陈诚侧身往屋里退，右手松把，左手带着酒红行李箱从锁边进门，拉杆全程拉出。箱轮从沈幼怡停住的左鞋尖旁经过，落到木地板上。沈幼怡这才跟进。镜头抬到背后，灰书包还剩一角在门外。</p><h4>修订前　·　段内 1.5–5 秒</h4><p>32mm背影中景，机位在走廊来路侧齐腰，沿门扇与锁框间的通道向内看。近处虚着一角灰包，门槛内【陈诚】右手松开内把，左手仍握着全伸横条。他侧肩往屋里先迈一步，肩背挡住半个门洞，后脑始终朝走廊。左臂留在身侧偏后，借转身的力把【行李箱】带转，窄边对准空隙才提离砖地。[3s] 玫瑰金箱角越槛，箱轮落在木地板上，窗缝冷光从他白衣肩头漫过去。箱尾让开通道，【沈幼怡】才把重心移上右脚，低头跟进，左手把【手机】贴住裙侧。切出时【双肩书包】下角还留在框线外。</p></details></div></article><article id="m37"><div class="label"><time>5s – 8s</time><span>镜头03 · 37/41</span><span class="same">全片 01:19</span><span class="delta">3 秒</span></div><div><h3>同一扇门，第二次关上<span class="rev">已精修</span></h3><p>35mm门板正面中景，机位靠走廊对墙，齐门牌高度正对浅木门套，门铃留在画右。门洞里还露着【双肩书包】的一角。[5.5s] 最后一道拉链边越过门框，缓闭器带着门扇在她身后合拢，屋里的冷色暗缝由宽收细。[6.5s] 门沿贴实，锁舌轻响。摄影机沿门板中轴向前缓推半步，门铃从画右退出，焦点落在猫眼上方的小块金属牌。[7.5s-8s] 落幅稳住，深色数字「901」居中清楚，门套旁留着一道斜光，走廊深处的蝉声仍在。</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，901黑门正面中景，灰书包最后一角越过门框，门扇缓缓回位。门缝收成一线，锁舌轻响。仍是刚才那扇门，门牌落在正中。
+
+（音效）锁舌轻轻一响。</p><h4>修订前　·　段内 5–8 秒</h4><p>35mm门板正面中景，机位靠走廊对墙，齐门牌高度正对浅木门套，门铃留在画右。黑门锁边内侧还露着【双肩书包】的一角。[5.5s] 最后一道拉链边越过门框，门扇才在她身后合拢，屋里的冷色暗缝由宽收细。[6.5s] 门沿贴实，锁舌轻响。摄影机沿门板中轴向前缓推半步，门铃从画右退出，焦点落在猫眼上方的小块金属牌。[7.5s-8s] 落幅稳住，深色数字「901」居中清楚，门套旁留着一道斜光，走廊深处的蝉声仍在。</p></details></div></article><div class="location end"><h4>本段终态</h4>两人和一只【行李箱】已在门内，箱轮落在木地板上，【陈诚】左手仍握横条，拉杆仍全出，灰包仍在右肩。黑门已合严，锁舌入扣，走廊空着，门牌居中。</div></section><section id="s9"><header><small>第 09 段　/　陈诚公寓玄关　 ·　01:22 – 01:30</small><div class="track"><h2>你哥哥会照顾好你的</h2><div class="controls"><button data-idx="8">复制项目稿</button><button class="model" data-model="8">复制模型稿</button></div></div><div class="spec">8 秒　·　4 镜　·　1,695 字符</div></header><div class="refs"><a href="../../../../ref/characters/沈幼怡.png" target="_blank" rel="noopener">图1　沈幼怡</a><a href="../../../../ref/characters/陈诚.png" target="_blank" rel="noopener">图2　陈诚</a><a href="../../../../ref/scenes/陈诚公寓玄关.jpg" target="_blank" rel="noopener">图3　陈诚公寓玄关</a><a href="../../../../ref/props/行李箱_20261024_180158.jpg" target="_blank" rel="noopener">图4　行李箱</a><a href="../../../../ref/props/双肩书包_20261024_182033.jpg" target="_blank" rel="noopener">图5　双肩书包</a><a href="../../../../ref/props/手机_20261026_104355.jpg" target="_blank" rel="noopener">图6　手机</a></div><details><summary>资产、现场生成与拍摄基准</summary><h4>本段资产锁定</h4><div class="technical">【参考图映射】图1=【沈幼怡】；图2=【陈诚】；图3=【陈诚公寓玄关】；图4=【行李箱】；图5=【双肩书包】；图6=【手机】
+角色：
+图1 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，黑色浅口平底鞋已脱，光脚）。
+图2 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。
+场景：
+图3 =【陈诚公寓玄关】  {资产库：陈诚公寓玄关}（图只取室内布局与材质。从客厅望门，白鞋柜和洞洞板在左，厨房在右。内把在左侧靠柜，铰链在右侧靠厨房，门向厨房侧内开）。
+道具：
+图4 =【行李箱】  {资产库：行李箱}（一只酒红亮面竖棱硬壳箱，玫瑰金包角，双柱拉杆全程拉出）。
+图5 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。
+图6 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。</div><h4>本段现场生成</h4><div class="technical">1. 白鞋柜旁两只刚脱下的黑色浅口平底鞋，鞋尖一前一后。鞋柜侧墙空出可以靠箱的位置。
+2. 【手机】横屏亮起一页长消息，白底黑字，字高接近半屏，每行最多八个字位。取景只给消息末句。</div><h4>本段整体基准</h4><div class="technical">16:9，24fps，都市真人短剧，八月末下午，黑门合严。客厅窗缝透入的细光贴着白鞋柜落在浅木地板上，屏幕亮起才有一块冷白光映到下巴。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。四镜实速硬切，鞋尖摆齐就震动。沈崇山的画外读声只给观众听，屋里两人只看字，嘴唇闭合。最后听见鼻腔里极短的一声笑。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。</div></details><div class="location"><h4>初始空间</h4>从【陈诚公寓玄关】看向合严的黑门，左边白鞋柜，右边厨房。进门片刻，【沈幼怡】已经脱鞋，光脚蹲在白柜前，右肩挂【双肩书包】，左手在膝旁握暗屏【手机】，右手指尖搭在靠前的黑鞋上。【陈诚】站在她靠客厅一侧，左手握着【行李箱】全伸横条，箱子已挨到柜旁空墙。开镜45mm在厨房侧离地二十厘米，画左一只箱轮，画右两只鞋尖。</div><article id="m38"><div class="label"><time>0s – 1s</time><span>镜头01 · 38/41</span><span class="same">全片 01:22</span><span class="delta">1 秒</span></div><div><h3>一只箱子，两只鞋<span class="rev">已精修</span></h3><p>45mm低位近景，机位在厨房一侧，离地二十厘米，齐鞋面斜看柜脚。画左【行李箱】靠墙的一只轮子刚停稳。画右【沈幼怡】光脚蹲着，右手指尖贴着凸出的那只黑鞋，轻轻往回拨了半寸。两只鞋尖刚好平齐。手离开鞋面，膝盖抬起，切在起身的开头。</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，玄关低位近景，柜边酒红行李箱拉杆全程拉出，近侧箱轮停住。沈幼怡已经脱鞋，光脚蹲在白柜旁，用右手把突出的黑鞋往回拨了半寸。两只鞋尖平齐，膝盖刚抬起来。</p><h4>修订前　·　段内 0–1.5 秒</h4><p>45mm低位近景，机位在玄关厨房一侧，离地二十厘米朝白鞋柜斜拍。进门片刻，黑门已经关严。画左，酒红【行李箱】的四轮在柜边空墙前收住，双柱向上伸出画幅。画右，【沈幼怡】已脱下两只黑色浅口鞋，赤脚蹲在木地板上，左手在膝侧握着暗屏【手机】。她伸出空着的右手，把稍稍凸出的那只鞋向后拨了半寸。两只鞋尖刚好平齐，手指才离开鞋面。</p></details></div></article><article id="m39"><div class="label"><time>1s – 3.5s</time><span>镜头02 · 39/41</span><span class="same">全片 01:23</span><span class="delta">2.5 秒</span></div><div><h3>手里一震<span class="rev">已精修</span></h3><p>35mm侧面中景，机位在白柜侧面齐腰朝客厅，近处【沈幼怡】正从蹲姿起身，远处【陈诚】侧对着她。[1s] 左手的【手机】短震，拇指原本就搭在横屏左上角，屏亮时恰好挡住发件名。【陈诚】闻声回头。镜头随她起身上扬，右手托住机身另一端，灰色【双肩书包】仍在右肩。她站直，屏光落到下巴，他的视线这才落向亮屏。</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，沈幼怡侧面中景，左手里的手机一震，左拇指恰好搭在发件名上。沈幼怡顺势起身，右手托稳另一端。陈诚闻声回头，目光落向亮屏。
+
+（音效）手机短震一声。</p><h4>修订前　·　段内 1.5–3.5 秒</h4><p>40mm腰部以上近景，机位在白柜靠门一端，齐腰斜朝客厅。画右【沈幼怡】刚摆齐鞋，左手里的【手机】短震一声。她托起横屏站直，摄影机顺着右肩灰色【双肩书包】的带子上摇收稳。左拇指搭在左上角遮住发件名，右手托住另一端，屏光扫到下巴。落幅时画左后方的【陈诚】闻声回头，视线落向画外下方的亮屏。</p></details></div></article><article id="m40"><div class="label"><time>3.5s – 6s</time><span>镜头03 · 40/41</span><span class="same">全片 01:25.5</span><span class="delta">2.5 秒</span></div><div><h3>你哥哥<span class="rev">已精修</span></h3><p>65mm过肩特写，机位在【陈诚】身后，越过画边虚焦的白衣肩线，斜向下正对【沈幼怡】略仰的【手机】横屏。左拇指仍遮着发件名，画面上缘裁到正文末句上方。[3.5s-6s] 白底大黑字「你哥哥会照顾好你的。」第一行三个字，余下七个字位另起一行。画面稳住半秒，随后仅观众听见男声贴着字面读完。句号处切回握箱的人。</p><div class="trial"><div class="track"><small>屏幕排版 · 2.5 秒</small><button type="button" class="timer" data-seconds="2.5">按时长试读</button></div><div class="frame"><div class="letters">你哥哥<br>会照顾好你的。</div></div><div class="rail"><i></i></div></div><p class="line dialog">[4s-6s]，画外音，【沈崇山】（画外正前，温声笃定尾音落稳）：「你哥哥会照顾好你的。」</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，沈幼怡的手机屏幕特写，越过陈诚肩头看，白底黑字，字号顶满屏幕，一行最多八个字位。画幅上缘只到消息末句上方，末句分两行显示。
+
+（字幕·手机）你哥哥会照顾好你的。
+
+沈崇山（画外，温声，笃定）：「你哥哥会照顾好你的。」</p><h4>修订前　·　段内 3.5–6 秒</h4><p>65mm过肩屏幕特写，机位在【陈诚】靠门的一侧，越过一线虚焦的白色肩头斜向下，正对【沈幼怡】手中略向上仰的横屏。取景上缘压在消息正文末句上方，左拇指仍挡着发件栏。[3.5s-6s] 【手机】屏上只取白底大黑字「你哥哥会照顾好你的。」首行三个字，余下七个字位另起一行。镜头和两只手都稳住。先看半秒文字，随后男声贴着字面读一遍，句号处切回握箱的人。</p></details></div></article><article id="m41"><div class="label"><time>6s – 8s</time><span>镜头04 · 41/41</span><span class="same">全片 01:28</span><span class="delta">2 秒</span></div><div><h3>手还在箱柄上<span class="rev">已精修</span></h3><p>40mm胸部以上近景，机位在厨房入口齐【陈诚】胸口，斜拍向白柜侧墙，亮屏的冷光只擦到他下巴一侧。起幅他正看画外下方的消息，读完末句，目光顺着自己的左臂往下移。摄影机沿目光略退、下俯，落幅放宽到胯部，保留嘴角和扣着【行李箱】横条中段的左手，双杆仍全伸。[7s] 嘴角短短一牵，四指还牢牢勾着，鼻腔漏出半声气笑。笑意留在嘴角，手指一直没松，嘴角和箱柄同时留在画里，到[8s]硬切黑。</p><details class="extra"><summary>查看切镜头剧本和修订前分镜</summary><p>切镜头，陈诚胸部以上近景，陈诚低头，镜头沿目光退到胯部，嘴角和左手同框。酒红行李箱拉杆全程拉出。陈诚鼻腔里漏出半声笑，手指还扣着箱柄。</p><h4>修订前　·　段内 6–8 秒</h4><p>40mm胸部以上近景，机位在厨房入口齐【陈诚】胸口，斜拍向白柜侧墙，亮屏的冷光只擦到他下巴一侧。起幅他正看画外下方的消息，读完末句，目光顺着自己的左臂往下移。摄影机沿目光略退、下俯，落幅放宽到胯部，保留嘴角和扣着【行李箱】横条中段的左手，双杆仍全伸。[7s] 嘴角短短一牵，四指还牢牢勾着，鼻腔漏出半声气笑，立即切黑。</p></details></div></article><div class="location end"><h4>本段终态</h4>门仍关严。【沈幼怡】在柜边，黑鞋已摆齐，双手捧着亮屏，灰包仍在右肩。【陈诚】立在箱旁，左手仍扣住全伸横条，箱子已靠墙，四轮落地。</div></section><aside><h4>制作备注</h4>项目为 Seedance 2.0 Fast，单段不超过 15 秒。陈诚和沈幼怡的 PNG 取用范围已按各段锁定栏限定。走廊图定门向，玄关图取白柜、厨房和地面布局。第 2 段少年只露手，父母有独立参考图。第 9 段沈崇山的声音只给观众听。5 个读屏窗口合计 14 秒，按设计时长试读，尚未生成视频。复制按钮只取本版正文，修订对照不会混入提示词。</aside></main>
+<script type="application/json" id="raw">["【第01段｜[0s-8s]｜陈诚公寓走廊·找错了吧】\n\n【本段资产锁定】\n【参考图映射】图1=【沈幼怡】；图2=【陈诚】；图3=【陈诚公寓走廊】；图4=【陈诚公寓玄关】；图5=【行李箱】；图6=【双肩书包】；图7=【手机】\n角色：\n图1 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，光脚穿黑色浅口平底鞋，脚背外露）。\n图2 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。\n场景：\n图3 =【陈诚公寓走廊】  {资产库：陈诚公寓走廊}（走廊正对901，黑门右侧是门把和圆钮门铃，左侧铰链，门向屋里开。浅木门套，米砖通向右侧楼梯亮窗）。\n图4 =【陈诚公寓玄关】  {资产库：陈诚公寓玄关}（图只取室内布局与材质。从客厅望门，白鞋柜和洞洞板在左，厨房在右。内把在左侧靠柜，铰链在右侧靠厨房，门向厨房侧内开）。\n道具：\n图5 =【行李箱】  {资产库：行李箱}（一只酒红亮面竖棱硬壳箱，玫瑰金包角，双柱拉杆全程拉出）。\n图6 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。\n图7 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。\n\n【本段现场生成】\n1. 门牌901，门铃旁是黑门的活动边，门向屋里开。门内是浅木地板和一小截白鞋柜。\n2. 横屏输入页白底黑字，字高接近半屏，每行至多八个字位，展示时收起键盘。\n\n【本段整体基准】\n16:9，24fps，都市真人短剧，八月末下午两点十一分。楼梯窗硬白的光擦过发梢，浅米砖反光托住下巴，门里熄灯，肤色自然，低饱和暖灰。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。四镜实速硬切，门只开十厘米，问话刚落就亮出姓名，独白时嘴唇闭合。第二声门铃的尾音压在开门声下，门缝里涌进蝉鸣，最后一记触键声很轻。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。\n\n【本段初始空间】\n【陈诚公寓走廊】宽约1.6米，面对901，门铃和楼梯亮窗在右。【沈幼怡】距门约0.7米，面朝门缝，右肩挂【双肩书包】，右脚斜前是【行李箱】，双杆全伸。双手在胸前横托【手机】，名字还差最后一下。黑门关严，【陈诚】在【陈诚公寓玄关】的白柜旁，右手握内把。开镜32mm在来路侧齐腰，斜朝锁边，画左黑门，画右女孩和箱子。\n\n【镜头01｜[0s-1.5s]｜箱子在门外，门只开一条缝】\n32mm侧面中景，机位在走廊来路一侧，齐腰斜看901的锁边。起幅右下角是酒红【行李箱】的硬壳和全伸双杆，往上是【沈幼怡】低着的脸、右肩鼓起的灰包和捧在胸前的黑色裸机。第二声门铃的尾音还在，画左的黑门被猛地拉向屋里。窗光顺着门缝切进暗处，照出【陈诚】的一只眼和白衣肩头。开口刚到十厘米就停，箱轮贴地，女孩一步也没动。\n\n【镜头02｜[1.5s-3s]｜先把人堵回去】\n85mm面部近景，门外机位在来路一侧，齐眼斜拍向木框内沿。近处黑门遮住【陈诚】半边颧骨，下沿收进嘴和一截肩线。热风把额前短发吹起来，他眯眼扫过画外下方的箱顶，视线抬向门口那张低垂的脸。话一出口，肩头仍横在门后。问完嘴唇一合，门缝仍旧那么窄。\n[1.5s-2.5s]，【陈诚】（蹙眉，低声压住尾音）：「找错了吧？」\n\n【镜头03｜[3s-6s]｜她给了一个名字】\n65mm手部近景，固定在门外锁边，齐【沈幼怡】胸口朝外拍。她已在焦点处横托【手机】，右拇指最后一按，触键声落下，双腕就地向门缝翻正。两只手停在短边，白屏占满画面中央。[4s-6s] 白底一行大黑字「我是沈幼怡。」连句号一起清晰停住。玻璃上沿仅有一道细亮边，门里没有回话。\n\n【镜头04｜[6s-8s]｜认出那三个字】\n100mm面部特写，门外机位齐眼，沿来路侧木框斜拍入缝。【陈诚】的半边眉眼、鼻翼和嘴角挤在狭窄的亮处。瞳孔下沿映着一小块白。第一个字起，刚松动的眉梢立刻收住。眼睑往下压，名字的最后一个字砸下，咬肌在脸侧一凸，双唇全程贴合。切在眼里那块白光上。\n[6s-8s]，内心独白，【陈诚】（咬紧牙关，逐字低声落重）：「沈，幼，怡！」\n\n【本段终态】门向里开十厘米。【陈诚】右手扣把，左手空着，目光落在门缝外的屏上。【沈幼怡】仍在门外，右肩挂包，箱杆全出，双手在胸前横举亮屏，屏面朝里。", "【第02段｜[0s-10s]｜陈诚童年家厨房·她爸和我妈】\n\n【本段资产锁定】\n【参考图映射】图1=【林女士】；图2=【沈崇山】；图3=【陈诚】；图4=【沈幼怡】；图5=【陈诚公寓玄关】；图6=【陈诚公寓走廊】；图7=【双肩书包】；图8=【手机】\n角色：\n图1 =【林女士】  {资产库：林女士}（及肩黑卷发，珍珠耳钉，浅米色长裙，肩线平直）。\n图2 =【沈崇山】  {资产库：沈崇山}（灰白侧分短发，深灰三件套西装，白衬衫，宽肩挺背）。\n图3 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。\n图4 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，光脚穿黑色浅口平底鞋，脚背外露）。\n场景：\n图5 =【陈诚公寓玄关】  {资产库：陈诚公寓玄关}（图只取室内布局与材质。从客厅望门，白鞋柜和洞洞板在左，厨房在右。内把在左侧靠柜，铰链在右侧靠厨房，门向厨房侧内开）。\n图6 =【陈诚公寓走廊】  {资产库：陈诚公寓走廊}（走廊正对901，黑门右侧是门把和圆钮门铃，左侧铰链，门向屋里开。浅木门套，米砖通向右侧楼梯亮窗）。\n道具：\n图7 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。\n图8 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。\n\n【本段现场生成】\n1. 六年前的旧厨房，四十瓦灯泡照一张旧木桌。白纸盘上半块奶油蛋糕，烛芯陷进奶油，樱桃发蔫。十二岁的男孩只露一只右手，指甲修短，手指圆钝。\n2. 当下黑门内把靠鞋柜。门外横屏白底黑字，每行最多八个字位。\n\n【本段整体基准】\n16:9，24fps，都市真人短剧，前五秒是六年前的白天，厨房暖黄灯光只照桌面，客厅暗。后五秒回到八月末午后，走廊白光从门缝切进暗玄关。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。五镜实速硬切，少年握拳切成年人的手，少年只露手，成年独白贯穿前两镜。先有碗碎声和脚步，切回现实蝉鸣骤起，问话贴门。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。\n\n【本段初始空间】\n旧厨房里，桌在前，门洞在两米外，通暗客厅。少年坐桌边，右手在盘侧。【沈崇山】站门洞里，【林女士】距他半步。开镜65mm从盘沿斜俯。现实中【陈诚】站在【陈诚公寓玄关】白柜旁，右手扣内把。面向901，【陈诚公寓走廊】右端是楼梯窗，黑门向内开十厘米。【沈幼怡】距门0.7米，右肩挂【双肩书包】，双手横举【手机】朝门，箱子在右脚斜前，拉杆全出。\n\n【镜头01｜[0s-2s]｜烧进奶油的蜡烛】\n65mm生日蛋糕特写，六年前的旧厨房，机位贴旧木桌前沿朝盘心斜俯。起幅是一小块被裸灯泡照亮的白奶油，焦黑的烛芯陷在里面，旁边一颗发蔫的樱桃，纸盘只剩半块蛋糕。十二岁男孩的右手搭在画右盘沿。[0.5s] 厨房另一头瓷碗落地碎开，指尖停在纸边，成年人的心声穿过碗的余响。\n[0s-2s]，内心独白，【陈诚】（声线压低，尾音稍停）：「我过十二岁生日那天，」\n\n【镜头02｜[2s-4s]｜母亲没有回头】\n40mm双人中景，旧厨房桌边机位齐成人胸口，越过虚焦的木桌斜看门洞，暗客厅只在门口接到一小片灯光。【沈崇山】深灰西装的肩线先越过明暗交界，【林女士】跟在半步后，卷发擦过浅米领口。她经过门框时珍珠耳钉闪了一下，双肩始终朝前，脚步随两个背影一同远去。落幅门还半开着。\n[2s-4s]，内心独白，【陈诚】（低声接上，末字往下压）：「我妈跟她爸走了。」\n\n【镜头03｜[4s-5s]｜小手攥住蛋糕】\n85mm手部特写，机位在旧木桌靠盘右端，齐盘沿向左平视。纸盘压在下沿，暖光里只见少年短短的右手手指和松软的蛋糕切面。指尖贴着奶油向里一收，软塌的切面顿时陷下去，一道白奶油从虎口挤出。切在拇指压紧的一瞬，虎口留在画面中央。\n\n【镜头04｜[5s-6.5s]｜手里已经是门把】\n85mm手部近景，硬切回午后，固定机位在玄关鞋柜一侧，齐横把向黑门内侧斜拍。画面左边留着一线走廊白光，【陈诚】右手虎口居中，拇指压在横把上，四指从下方反扣，指腹和金属之间只剩一条窄暗缝。[5.5s] 问话从画框上方传来，手指随重音往掌心挤，手背肌腱绷起，指节在斜光下逐个发白。蝉声从门外重新涌入，门把仍是水平的，门缝里的光带宽度始终一样。\n[5.5s-6.5s]，画外音，【陈诚】（画上方压低声，逐字咬紧）：「你爸呢？」\n\n【镜头05｜[6.5s-10s]｜又一个妈妈】\n65mm胸前近景，固定在门外锁边，齐胸正对【沈幼怡】横举的【手机】，灰色【双肩书包】的带子在画面上角。问声刚停，她缩肩把屏翻向自己，肩带滑到右肩外缘。拇指只划一下，双腕将横屏转回原位。[8s-10s] 白底大黑字「妈妈说，给你发过信息了。」清晰停住，第一行到“过”，第二行三个字和句号，手指让出字面。\n\n【本段终态】现实中黑门仍开十厘米，【陈诚】右手还在内把上。【沈幼怡】的亮屏朝门，书包带滑到右肩外缘，箱轮落砖。童年画面已经结束。", "【第03段｜[0s-13s]｜陈诚公寓走廊·一点到，两点十一分】\n\n【本段资产锁定】\n【参考图映射】图1=【陈诚】；图2=【沈幼怡】；图3=【陈诚公寓玄关】；图4=【陈诚公寓走廊】；图5=【双肩书包】；图6=【手机】\n角色：\n图1 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。\n图2 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，光脚穿黑色浅口平底鞋，脚背外露）。\n场景：\n图3 =【陈诚公寓玄关】  {资产库：陈诚公寓玄关}（图只取室内布局与材质。从客厅望门，白鞋柜和洞洞板在左，厨房在右。内把在左侧靠柜，铰链在右侧靠厨房，门向厨房侧内开）。\n图4 =【陈诚公寓走廊】  {资产库：陈诚公寓走廊}（走廊正对901，黑门右侧是门把和圆钮门铃，左侧铰链，门向屋里开。浅木门套，米砖通向右侧楼梯亮窗）。\n道具：\n图5 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。\n图6 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。\n\n【本段现场生成】\n1. 【陈诚】自用的旧机在左后袋，泛黄透明壳、翘白贴膜，横屏。通知页上方是未接来电的红标，下方是置顶的微信提醒。微信会话浅灰底、两条白气泡，右上角系统时钟清晰。\n2. 地砖上几滴将干的汗点，边缘留白。浅蓝碎花裙靠左肩胛的布料洇深两度。\n\n【本段整体基准】\n16:9，24fps，都市真人短剧，八月末午后，楼梯窗的白光沿门缝斜切木地板，屋里主灯熄着。旧机屏光擦亮指节，门外侧逆光让鬓角汗珠发亮，浅米地砖托起阴影。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。五镜实速硬切，读信时钟与两条消息同屏，内心独白时闭唇。掌心几下短震后停，蝉鸣里只剩低低的心声，最后两个字压轻。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。\n\n【本段初始空间】\n【陈诚公寓玄关】里，【陈诚】在白柜一侧面朝黑门，右手握内把，左手搭在短裤左后袋口。门开十厘米，门外【陈诚公寓走廊】通向门铃侧的亮窗。【沈幼怡】距门0.7米，低头，灰色【双肩书包】挂右肩外侧，胸前【手机】横屏朝门，箱杆全出。屋里读消息时，门外女孩把裸机转回去输入。开镜45mm从白柜外侧齐胯斜拍左后袋，取到黄壳边。\n\n【镜头01｜[0s-2.5s]｜旧机震了】\n45mm手部近景，机位在【陈诚】左后侧，齐胯斜对短裤左后袋。袋口露出一线泛黄软壳，他的左手已搭在上面。旧机连震几下，他单手抽出，横着抬到胸前。镜头只随手上仰，隔着左臂看亮屏。几条未接来电的红标掠过，左拇指点进置顶的微信。画外是压着冷笑的心声，切在会话打开的一瞬。\n[0s-2.5s]，内心独白，【陈诚】（嘴角一牵，低声冷笑一顿）：「妈？她还知道自己是妈。」\n\n【镜头02｜[2.5s-7.5s]｜下午一点到】\n85mm微距正面特写，固定机位在【陈诚】左肩上方，斜向下拍黄壳旧机，镜轴垂直于屏面。黄壳在四周只留一道细边，拇指停在下方灰边。[2.5s-7.5s] 发信人「妈」在顶栏正中，系统时钟「14:11」在右上角。浅灰底上两条大号白色气泡同时平稳可读。上面一条「你帮妈照看一阵子，就一阵子……」下面一条「幼怡今天下午一点到，记得开门。」两行左侧齐平，末条与时钟同框，屏面反光只沿贴膜边缘走。\n\n【镜头03｜[7.5s-9s]｜门停住了】\n85mm面部近景，机位在玄关锁框内沿，齐眼斜对【陈诚】左脸。黑门活动边虚在近处，黄壳在画面下沿，唇角还挂着一丝冷笑。门缝正从十厘米收窄，他的视线从消息末行跳回右上角。[8s] 门沿猛然停住，八厘米宽的缝还透着一线白光。他唇角那点冷笑收尽，黄壳落出画面，眼睛抬起来，从门缝里找人。\n\n【镜头04｜[9s-11s]｜等了多久】\n65mm左侧近景，固定机位在【沈幼怡】左肩外侧，齐肩收进颊边和肩胛上缘。她低着头在【手机】上打字，画面底部只露黑色短边。额角一滴汗顺着鬓发慢慢滑，左肩微微前倾，长发顺势垂向脸侧，露出一块洇深的碎花裙料。灰色【双肩书包】挂在远侧右肩，湿痕清楚留在近处，压低的心声只给观众听。\n[9.5s-11s]，内心独白，【陈诚】（呼吸一停，声量压低）：「一个多小时……」\n\n【镜头05｜[11s-13s]｜只按了两下】\n50mm贴地特写，机位在【沈幼怡】左脚斜前方，离地十厘米略向下。两只黑色浅口鞋并在一处，浅蓝裙摆下露出光脚背。鞋尖前几滴汗落在浅米砖上，边缘干成发白的细圈，只在中央留一点反光。独白说到“两下门铃”，她的鞋尖还在那几圈白印后面，半步也没有挪。\n[11s-13s]，内心独白，【陈诚】（压低声，重读两下后收轻）：「就按了两下门铃。」\n\n【本段终态】【陈诚】右手握把，左手垂握黄壳旧机，视线落向门外。门缝已收至八厘米。【沈幼怡】低头，胸前横屏已转回自己，右拇指停在最后一字上方，箱、包位置没动。", "【第04段｜[0s-9s]｜陈诚公寓走廊·我可以走】\n\n【本段资产锁定】\n【参考图映射】图1=【沈幼怡】；图2=【陈诚】；图3=【陈诚公寓走廊】；图4=【手机】；图5=【行李箱】；图6=【双肩书包】\n角色：\n图1 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，光脚穿黑色浅口平底鞋，脚背外露）。\n图2 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。\n场景：\n图3 =【陈诚公寓走廊】  {资产库：陈诚公寓走廊}（走廊正对901，黑门右侧是门把和圆钮门铃，左侧铰链，门向屋里开。浅木门套，米砖通向右侧楼梯亮窗）。\n道具：\n图4 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。\n图5 =【行李箱】  {资产库：行李箱}（一只酒红亮面竖棱硬壳箱，玫瑰金包角，双柱拉杆全程拉出）。\n图6 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。\n\n【本段现场生成】\n1. 【手机】白底大黑字，每行最多八个字位，逗号落在第一行尾。指缝的影子落在浅蓝裙料上。\n2. 她靠左肩胛的深色汗痕延至后腰，头发从一侧垂下，露出湿痕下段。门内一面暗墙。\n\n【本段整体基准】\n16:9，24fps，都市真人短剧，八月末下午两点十一分。楼梯窗的白光斜压过浅米地砖，门内熄灯，【手机】亮面占满画框时四角发白，字的边缘仍锐利。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。五镜实速硬切，先敲完最后一字，让字稳住，再看见手的颤动，嘴唇张开的一刻留静。声音由走廊深处的蝉鸣、两道隔门的气息和指尖落在箱柄上的轻响组成。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。\n\n【本段初始空间】\n【陈诚公寓走廊】宽约1.6米，面对901，右侧是门铃和通往楼梯的亮窗。黑门向里开八厘米。【沈幼怡】站在门外约0.7米，朝门低头，左掌横托胸前的【手机】，右指扶边，右肩外缘挂【双肩书包】。拉杆全出的【行李箱】在右脚斜前，四轮着地。【陈诚】在缝后，右手扣把，左手垂握黄壳旧机。女孩的裸机朝向自己，右拇指悬在最后一个字位。开镜65mm在右肘外侧向下斜俯，取手和裙料。\n\n【镜头01｜[0s-1s]｜最后一下】\n65mm手部近景，机位在【沈幼怡】右肘外侧，朝胸前的左掌斜俯。横放的【手机】斜向她自己，碎花裙料铺在后面，焦点收在悬起的右拇指上。指尖从屏面上方落下，触键处白光一闪，两个拇指立刻让到短边。双腕托住机身朝门缝翻正，切在屏面刚与门板平行的一刻。\n\n【镜头02｜[1s-3.5s]｜如果你不想要我】\n90mm微距正面特写，固定机位在门外锁边，齐【沈幼怡】胸口朝外，镜轴垂直于【手机】横屏。两手稳稳捏住机身两端，拇指留在取景框外。白底从第一帧就铺满画幅，四角泛白。[1s-3.5s] 黑字「如果你不想要我，我可以走。」保持清晰。第一行八个字位，逗号收在行尾，余下五个字位左对齐另成一行。最后半秒仍留在这两行字上，走廊深处只有蝉声。\n\n【镜头03｜[3.5s-5.5s]｜连字都在抖】\n65mm手部近景，机位在门外来路侧，齐腕斜看【沈幼怡】左手。食指弯折处泛红，【手机】短边那道细亮线随指尖一抖，白屏上的字也跟着颤了一下。[4.5s] 右指松开，左手把机身贴回胸口。镜头从短边轻轻上摇，到她抿紧的嘴就停。鼻尖微红，睫毛垂下的一小片阴影落在颊侧。\n\n【镜头04｜[5.5s-7s]｜差一点开口】\n85mm面部近景，门外机位在来路侧，齐眼斜对八厘米的门缝。浅木框虚在前景，【陈诚】半边脸贴着黑门边缘，画幅下沿收到喉结。目光从画外下方原先举屏的位置抬到她脸上，他同时吸了口气，鼻翼微张。[6s] 喉头一动，嘴唇分开一条细缝，话没出口，下唇就先收了回去。唇线重新合拢时，他还望着她。蝉声在这一下停顿里格外清晰。\n\n【镜头05｜[7s-9s]｜她要走了】\n50mm腰部近景，机位在楼梯一侧，齐腰看【沈幼怡】右后方。下沿露出酒红【行李箱】的玫瑰金包角，双柱全伸，横条处在画面中央。她微微弯腰，后腰湿透的碎花裙料绷紧，右手从裙侧探出，四指扣住横条外端。拉杆接头发出一声很轻的响，中段还空着一掌宽。切在她抓牢却没把箱子带走的瞬间。\n\n【本段终态】门仍开八厘米。【陈诚】右手在把上，左手握旧机，嘴唇已闭合。【沈幼怡】微俯，左手收屏至胸前，右手已扣箱柄外端，右肩带仍挂住。箱子在右脚前，拉杆全出。", "【第05段｜[0s-10s]｜陈诚公寓走廊·我这儿不是民宿】\n\n【本段资产锁定】\n【参考图映射】图1=【陈诚】；图2=【沈幼怡】；图3=【陈诚公寓走廊】；图4=【行李箱】；图5=【双肩书包】；图6=【手机】\n角色：\n图1 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。\n图2 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，光脚穿黑色浅口平底鞋，脚背外露）。\n场景：\n图3 =【陈诚公寓走廊】  {资产库：陈诚公寓走廊}（走廊正对901，黑门右侧是门把和圆钮门铃，左侧铰链，门向屋里开。浅木门套，米砖通向右侧楼梯亮窗）。\n道具：\n图4 =【行李箱】  {资产库：行李箱}（一只酒红亮面竖棱硬壳箱，玫瑰金包角，双柱拉杆全程拉出）。\n图5 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。\n图6 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。\n\n【本段现场生成】\n1. 门内一小块暗墙和浅木门槛，门套顶沿有一层浮灰。\n2. 【手机】从胸前落到身侧时屏幕熄灭，黑色玻璃上留一小块窗光。\n\n【本段整体基准】\n16:9，24fps，都市真人短剧，八月末下午两点十一分。浅米地砖接住硬边窗光，门内主灯熄着，低饱和暖灰里只有箱角闪一点暖金。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。五镜实速硬切，讥讽声从手部连回脸上，门关得快，门外多留两秒。走廊里蝉声连续，门板撞框的低响后才有锁舌入扣的脆音，最后听见近处很轻的一口气。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。\n\n【本段初始空间】\n【陈诚公寓走廊】净宽约1.6米，面对901门板，楼梯亮窗在右。黑门向里开八厘米，活动边在门铃侧。【陈诚】在门内木地板上，右手握把，左手垂握旧机。【沈幼怡】在门外约0.7米面门微俯，左手把【手机】收在胸前，右手扣住右脚斜前【行李箱】的横条外端，箱轮落地，拉杆全出。【双肩书包】挂在右肩外缘。开镜85mm从来路侧齐眼斜看锁边，黑门遮掉他半边脸。\n\n【镜头01｜[0s-2s]｜我这儿不是民宿】\n85mm面部近景，门外来路侧机位齐眼，沿黑门锁边斜看【陈诚】。前景木框压住画右，下沿留到白色袖口。视线本来斜向画外下方，箱柄轻响的尾音一落，肩线绷了起来。他把脸向画左偏开，盯住贴得很近的木框，吸进一口气。下巴微扬，嘴唇开合不大，最后一个字收得很硬，嘴角勉强挑起一点。\n[0.5s-2s]，【陈诚】（偏开下巴，负气压住尾字）：「我这儿不是民宿。」\n\n【镜头02｜[2s-4.5s]｜讥讽落在她手上】\n85mm手部特写，门外机位在来路侧，齐腰平视【沈幼怡】扣住【行李箱】的右手。画左是一道失焦的门缝，玫瑰金双柱全伸，横条中段空着。讥讽声从画左上方门内传来，手指从小指起一根根往横条外端收紧，绷起的手背上浮出一道青筋。横条中间始终空出一掌宽，立柱上的亮线稳稳停在同一处。\n[2.5s-4.5s]，画外音，【陈诚】（画左门内，低声带冷笑）：「沈家半层酒店都开得起，」\n\n【镜头03｜[4.5s-6s]｜话里最后一根刺】\n85mm面部近景，门外机位在来路一侧齐眼斜拍锁边。【陈诚】侧着脸，焦点留在露出的一边眼睛和唇角，鼻梁另一侧隐入门内的暗处。问句紧跟上来，眼神仍钉在近处的木框上。嘴角那点笑意先退下去，最后一个字才从牙关里挤出来。肩膀向前一送，切在黑门开始遮住脸的瞬间。\n[4.5s-6s]，【陈诚】（笑意收住，接着咬重末字）：「缺这点住宿费？」\n\n【镜头04｜[6s-7.5s]｜砰】\n32mm门板正面中景，机位靠走廊对墙，齐肩正对黑门上半扇，把门套上沿也收入画。画右下角只留【沈幼怡】一小片虚焦的头发和灰包边。门板从里面猛推过来，八厘米的开口迅速合成一条黑线。[6.5s] 门板砰地撞实门框，紧跟一声锁舌入槽的脆响。缝口的风断了，发梢贴回灰带。木套顶沿这才震下一层细灰，先在暗门面前亮了一瞬，散入斜光里。\n\n【镜头05｜[7.5s-10s]｜箱轮没转】\n40mm腰部以上中景，机位在走廊楼梯一侧，齐胸朝闭合的门斜拍。走廊只剩【沈幼怡】一个人，灰色【双肩书包】的带子停在右肩外缘。她还微微俯着身，肩膀纹丝不动，只有领口随着很浅的一口气轻轻起伏。左手的【手机】从胸前垂到裙侧，屏光熄灭。摄影机随这只手向下俯，经过右手扣着的【行李箱】横条，落在纹丝未动的箱轮、两只黑鞋和门槛之间那段亮砖上。鞋尖仍然朝着关死的门缝。\n\n【本段终态】黑门已合严，锁舌入扣。【沈幼怡】仍在门外约0.7米，左手垂握暗屏，右手扣着全伸箱柄，灰包仍在右肩。【陈诚】在门内，右手仍搭着内把，旧机仍在左手。", "【第06段｜[0s-12s]｜陈诚公寓玄关·关我屁事】\n\n【本段资产锁定】\n【参考图映射】图1=【陈诚】；图2=【沈幼怡】；图3=【陈诚公寓玄关】；图4=【陈诚公寓走廊】；图5=【行李箱】；图6=【双肩书包】；图7=【手机】\n角色：\n图1 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。\n图2 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，光脚穿黑色浅口平底鞋，脚背外露）。\n场景：\n图3 =【陈诚公寓玄关】  {资产库：陈诚公寓玄关}（图只取室内布局与材质。从客厅望门，白鞋柜和洞洞板在左，厨房在右。内把在左侧靠柜，铰链在右侧靠厨房，门向厨房侧内开）。\n图4 =【陈诚公寓走廊】  {资产库：陈诚公寓走廊}（走廊正对901，黑门右侧是门把和圆钮门铃，左侧铰链，门向屋里开。浅木门套，米砖通向右侧楼梯亮窗）。\n道具：\n图5 =【行李箱】  {资产库：行李箱}（一只酒红亮面竖棱硬壳箱，玫瑰金包角，双柱拉杆全程拉出）。\n图6 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。\n图7 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。\n\n【本段现场生成】\n1. 门内猫眼有暗铜圆圈，白柜靠门一侧有一枚小挂钩，齐腰挂着一串短钥匙，柜顶略高于腰。\n2. 黄壳旧机有一角翘起的贴膜。窗帘只透一线白，黑门底边留着极细的走廊光。\n\n【本段整体基准】\n16:9，24fps，都市真人短剧，八月末午后。屋里主灯熄着，窗帘缝的冷光顺着白柜反到脸上，猫眼里才有大块白光和浅蓝裙色。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。五镜实速硬切，狠话在门板前落下，直接跳切到眼睛贴住猫眼，省去转身。独白闭唇。隔门蝉声很闷，鼻息贴近门板，左肘擦过钥匙才有金属声，急话冲着门。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。\n\n【本段初始空间】\n从【陈诚公寓玄关】望门，左边白鞋柜、右侧厨房，黑门紧闭，锁舌入扣。【陈诚】面门，右手在内把上，左手垂握旧机，双脚落木地板。门外【陈诚公寓走廊】里，【沈幼怡】距门0.7米，右肩挂【双肩书包】，左手垂握暗屏【手机】，右手扣住右脚斜前【行李箱】的横条外端，双柱全伸。开镜40mm从客厅靠白柜一侧齐胯对准短裤左后袋，门板在他面前。\n\n【镜头01｜[0s-3.5s]｜关我屁事】\n40mm胯部近景，机位在白柜外侧，齐胯对准【陈诚】左后袋，黄壳旧机在左手。他松开门把，左手把旧机塞进袋口，手抽出时机壳已沉进黑布里。镜头随他转身上摇，在侧脸收稳，后背靠实门板。他闭眼，重重地从鼻子里吐出一口气，嘴唇抿紧。心声越说越硬，末字落下双眼猛地睁开，落幅只留睁眼的侧脸，跳切省去转身。\n[0.5s-3.5s]，内心独白，【陈诚】（闭眼压火，短句逐字落重）：「什么破事！我妈答应的，关我屁事！」\n\n【镜头02｜[3.5s-4.5s]｜眼睛倒很诚实】\n85mm侧脸特写，机位在门内厨房侧，贴门板齐眼横拍。跳切起幅时【陈诚】已经转过身，右眼紧贴画左的暗铜色猫眼，鼻尖离门板只剩一指。额前碎发垂到眉骨，右眼一下睁大，睫毛的影子压在铜圈内侧，仅余一点亮光。鼻息碰到门板，短短一响，随即切进圆形视野。\n\n【镜头03｜[4.5s-7s]｜她正往里看】\n8mm圆周鱼眼主观特写，固定机位在猫眼内，镜轴略向下朝走廊对墙，圆形视野四角全黑，靠边的砖缝弯成弧线。【沈幼怡】还立在门前，灰色【双肩书包】挂右肩，右掌扣在【行李箱】全伸横条外端，左手的【手机】垂在裙边，屏已熄。[6s] 她头还低着，眼睛先抬起来，瞳孔正对圆心。亮窗在发梢勾出一圈白边，视线稳稳停住。\n\n【镜头04｜[7s-10.5s]｜一声脆响】\n35mm腰部以上中景，机位在开放厨房外侧，斜朝黑门和白柜间的窄角。起幅【陈诚】的右眼刚离开猫眼，他向左后方急退半步，左肘往外一张。[8s] 手肘擦到腰高的柜侧挂钩，钥匙相碰，叮的一声。他缩了缩脖子，第一声脱口而出。脸还冲着门，嘴里追出后半句，视线却先落到了柜旁的横把上。\n[8s-10.5s]，【陈诚】（失声一顿，后半句急促）：「靠！听不懂人话是吧！」\n\n【镜头05｜[10.5s-12s]｜骂完手就伸过去了】\n65mm手部近景，机位在柜前，齐把手高斜对门的活动边，画左下是余晃渐小的钥匙，画心只有一根黑色内把。【陈诚】右手斜伸入画，掌心落在把手上，四指一下从底下扣住。停在掌根将要下压的那一刻，横把还平着，门缝仍然是暗的。\n\n【本段终态】黑门关严。【陈诚】在门左柜角弓着肩，右手已搭内把，左手空着，黄壳旧机在左后袋。钥匙将停。门外女孩仍站原处，右手搭横条，左手拿暗屏，灰包挂右肩。", "【第07段｜[0s-12s]｜陈诚公寓走廊·烫手也得接】\n\n【本段资产锁定】\n【参考图映射】图1=【陈诚】；图2=【沈幼怡】；图3=【陈诚公寓玄关】；图4=【陈诚公寓走廊】；图5=【行李箱】；图6=【双肩书包】；图7=【手机】\n角色：\n图1 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。\n图2 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，光脚穿黑色浅口平底鞋，脚背外露）。\n场景：\n图3 =【陈诚公寓玄关】  {资产库：陈诚公寓玄关}（图只取室内布局与材质。从客厅望门，白鞋柜和洞洞板在左，厨房在右。内把靠左侧白柜，铰链靠右侧厨房，门向内开）。\n图4 =【陈诚公寓走廊】  {资产库：陈诚公寓走廊}（走廊正对901，黑门右侧是门把和圆钮门铃，左侧铰链，门向屋里开。浅木门套，米砖通向右侧楼梯亮窗）。\n道具：\n图5 =【行李箱】  {资产库：行李箱}（一只酒红亮面竖棱硬壳箱，玫瑰金包角，双柱拉杆全程拉出）。\n图6 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。\n图7 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。\n\n【本段现场生成】\n1. 门锁内侧的黑横把与斜面锁舌，门槛处一条窄金属压条分开浅木地板和浅米地砖。\n2. 门上方的缓闭器带短暂停留，打开时门扇停在厨房侧。拉杆横条靠近金属立柱的一端晒得发烫，亮边随着手的遮挡收窄。\n\n【本段整体基准】\n16:9，24fps，都市真人短剧，八月末午后，走廊闷热。主灯熄着，楼梯窗斜光从门缝铺进玄关，米砖反光托起鼻尖和下巴，低饱和暖灰。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。五镜实速硬切，碰到箱柄反应要快，给抬眼前的迟疑留两秒。锁舌缩回一响，门外蝉鸣骤清，箱柄受力轻响，一短一长两句催促都从门口传来。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。\n\n【本段初始空间】\n从【陈诚公寓玄关】看，黑门左侧是白鞋柜，右侧是厨房。门关严，锁舌入扣，横把靠柜，主灯熄着。【陈诚】在柜边弓肩朝门，左手空着，右手已扣内把，柜侧挂钩上的钥匙将停。门外【陈诚公寓走廊】宽约1.6米，楼梯窗在门铃一侧。【沈幼怡】在门外约0.7米面门站着，灰色【双肩书包】挂在右肩外缘，左手垂握【手机】，右手扣着【行李箱】横条外端，酒红箱立在右脚斜前，双杆全出。开镜40mm在柜前齐把高，斜朝锁边，门扇遮住整个走廊。\n\n【镜头01｜[0s-1.5s]｜这一次开大了】\n40mm门锁内侧特写，机位在白柜前，齐把手高沿木框斜看内把，门扇扫过的区域在镜头右侧。【陈诚】右掌压下横把，先听见锁舌缩回的一声咔。柜边裂出一道亮缝，门扇向屋里转，内把从画右退出。固定机位透过渐宽的开口看见外面的浅米砖，一道白光越过金属压条，蝉声明显近了。\n\n【镜头02｜[1.5s-3s]｜把路让出来】\n32mm侧面中景，机位在走廊来路侧，齐腰斜看门口。门口已经让出约七十厘米宽的空隙。【陈诚】右手稳住内把，侧肩贴近门扇，锁边让出一条完整通道。酒红【行李箱】就在门槛外，双杆全伸。【沈幼怡】左手的【手机】垂在裙侧，右手扣住横条外端。他俯身，左臂从门内探出。切在指尖离金属立柱还有两指宽时。\n\n【镜头03｜[3s-6s]｜烫也不松手】\n85mm手部近景，固定机位在走廊来路侧，齐拉杆横条，斜对两手之间空出的那一掌宽。画左上是从门内伸来的左手，画右是扣住外端的右手，玫瑰金双柱竖在下沿。[3.5s] 【陈诚】左手指尖刚挨到靠柱处的热金属就弹开，手腕往自己身侧甩了一下。横条仍由【沈幼怡】右手扶着。[4.5s] 他的左手从上方换个角度落下，虎口先卡住中段，四指才从下方合拢，指节压白。[5.5s] 她的右指沿外端松开，退出画右，横条高度始终没变，留他一只左手握实。\n[5.5s-6s]，画外音，【陈诚】（画左上方压火，短促甩出）：「麻烦！」\n\n【镜头04｜[6s-8.5s]｜她还不敢信】\n70mm胸部以上近景，门外机位贴门墙齐眼斜拍【沈幼怡】。她垂着头，面前的箱柄已经落在画外下方，右肩【双肩书包】的带子还停在肩头外缘。两秒里她都没迈步，只有领口随一口气轻轻动了一下。楼梯窗的白光落在颧骨和微红的鼻尖。[8s] 眼珠突然抬起来，往门内略高处飞快一瞟，马上又垂下，睫毛轻轻一颤。\n\n【镜头05｜[8.5s-12s]｜进不进】\n65mm胸部以上近景，机位在走廊来路侧，略低于【陈诚】下巴，沿门框斜朝屋内。白柜一角虚在他身后，近处画幅下缘压着一小截灰包带。他的身体侧着，左肩略低，手臂朝箱柄方向伸着，视线越过包带，落在画外右上方的楼梯口。短问句出口时，他把下巴向屋里一抬，停半拍。后半句连着送出来，音量比开头低，眉心还紧，眼睛始终避开近处。末字落稳，头偏回半寸，肩膀还给门口让着空。\n[8.5s-12s]，【陈诚】（抬下巴，压低声连着催）：「进不进？中暑了我可没钱送你去医院。」\n\n【本段终态】门已向里开约七十厘米。【陈诚】在门内侧身，右手稳把，左手已握实箱柄中段，箱轮仍在门外，双杆全出。【沈幼怡】右手已空，左手暗屏垂在裙侧，右肩挂包，双脚仍在门外，眼睛已垂下。", "【第08段｜[0s-8s]｜陈诚公寓走廊·这回轻轻关】\n\n【本段资产锁定】\n【参考图映射】图1=【沈幼怡】；图2=【陈诚】；图3=【陈诚公寓走廊】；图4=【陈诚公寓玄关】；图5=【行李箱】；图6=【双肩书包】；图7=【手机】\n角色：\n图1 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，光脚穿黑色浅口平底鞋，脚背外露）。\n图2 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。\n场景：\n图3 =【陈诚公寓走廊】  {资产库：陈诚公寓走廊}（走廊正对901，黑门右侧是门把和圆钮门铃，左侧铰链，门向屋里开。浅木门套，米砖通向右侧楼梯亮窗）。\n图4 =【陈诚公寓玄关】  {资产库：陈诚公寓玄关}（图只取室内布局与材质。从客厅望门，白鞋柜和洞洞板在左，厨房在右。内把在左侧靠柜，铰链在右侧靠厨房，门向厨房侧内开）。\n道具：\n图5 =【行李箱】  {资产库：行李箱}（一只酒红亮面竖棱硬壳箱，玫瑰金包角，双柱拉杆全程拉出）。\n图6 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。\n图7 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。\n\n【本段现场生成】\n1. 一条窄金属门槛压条，外接浅米砖，内接浅木地板。门外鞋尖前留着干透的几圈浅白汗印。\n2. 黑门外侧，圆猫眼上方是一块窄金属门牌，深色数字居中。顶端缓闭器让门扇短暂停留，随后缓缓回位。\n\n【本段整体基准】\n16:9，24fps，都市真人短剧，八月末午后，低饱和暖灰。楼梯窗的白光斜切走廊地面，玄关主灯熄着，屋内窗缝冷光落在白衣肩背。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。三镜实速硬切，鞋底轻顿，箱轮先落木，包角入门再关门，最后推近门牌。近处是胶底擦过金属、箱轮落木和锁舌入槽的轻响，关门后走廊里仍听见远处亮窗传来的蝉声。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。\n\n【本段初始空间】\n从【陈诚公寓走廊】面朝901，门铃和楼梯窗在右，黑门朝【陈诚公寓玄关】内开，开口宽约七十厘米。门槛里是木地板，白鞋柜靠锁边。【陈诚】侧身在门内，右手稳内把，左手扣住【行李箱】的全伸横条，箱轮仍在门外。【沈幼怡】低头立在距门约0.7米处，右手空着，右肩挂【双肩书包】，左手垂握【手机】。箱子在她右脚斜前，靠锁边，她左脚前方靠门扇侧留空。开镜50mm在门槛靠门扇一端离地八厘米，斜对左鞋尖，箱轮在画外。\n\n【镜头01｜[0s-1.5s]｜鞋尖先试一下】\n50mm贴地脚部特写，机位在门槛靠门扇的一端，离地八厘米斜望门外。金属压条内侧露出浅木地板，外面浅米砖上有几圈干透的汗印。【沈幼怡】先探出左脚，黑色浅口鞋在门扇侧点到压条，脚背绷直。鞋尖停住，右脚仍在外面承重，锁边那条路空着。\n\n【镜头02｜[1.5s-5s]｜先把箱子带进去】\n24mm低位中景，机位在走廊来路侧靠对墙处，齐膝斜看压条，起幅上沿收到箱柄。近处是【沈幼怡】停着的左鞋尖，远处是【行李箱】窄边。【陈诚】松把后门扇短暂停住。白衣下摆外的左手扣紧全伸拉杆，他的脚向屋里退，酒红箱沿锁边向内，离鞋尖还有一掌宽。[3s] 后轮越槛落木，箱尾让开。她这才移重心跟进去。镜头随脚步抬到腰侧，左手的【手机】贴着裙边，落幅只剩【双肩书包】下角还在门框外。\n\n【镜头03｜[5s-8s]｜同一扇门，第二次关上】\n35mm门板正面中景，机位靠走廊对墙，齐门牌高度正对浅木门套，门铃留在画右。门洞里还露着【双肩书包】的一角。[5.5s] 最后一道拉链边越过门框，缓闭器带着门扇在她身后合拢，屋里的冷色暗缝由宽收细。[6.5s] 门沿贴实，锁舌轻响。摄影机沿门板中轴向前缓推半步，门铃从画右退出，焦点落在猫眼上方的小块金属牌。[7.5s-8s] 落幅稳住，深色数字「901」居中清楚，门套旁留着一道斜光，走廊深处的蝉声仍在。\n\n【本段终态】两人和一只【行李箱】已在门内，箱轮落在木地板上，【陈诚】左手仍握横条，拉杆仍全出，灰包仍在右肩。黑门已合严，锁舌入扣，走廊空着，门牌居中。", "【第09段｜[0s-8s]｜陈诚公寓玄关·你哥哥会照顾好你的】\n\n【本段资产锁定】\n【参考图映射】图1=【沈幼怡】；图2=【陈诚】；图3=【陈诚公寓玄关】；图4=【行李箱】；图5=【双肩书包】；图6=【手机】\n角色：\n图1 =【沈幼怡】  {资产库：沈幼怡}（图仅取五官、薄刘海、棕色长发及领口碎花。发尾微卷及腰，本集穿一件式浅蓝碎花连衣裙，黑色浅口平底鞋已脱，光脚）。\n图2 =【陈诚】  {资产库：陈诚}（图仅取五官、黑色碎短发、清瘦体态和白色圆领短袖。本集穿宽松黑短裤、黑色人字拖）。\n场景：\n图3 =【陈诚公寓玄关】  {资产库：陈诚公寓玄关}（图只取室内布局与材质。从客厅望门，白鞋柜和洞洞板在左，厨房在右。内把在左侧靠柜，铰链在右侧靠厨房，门向厨房侧内开）。\n道具：\n图4 =【行李箱】  {资产库：行李箱}（一只酒红亮面竖棱硬壳箱，玫瑰金包角，双柱拉杆全程拉出）。\n图5 =【双肩书包】  {资产库：双肩书包}（鼓起的浅灰布包，弧顶、前拉链袋，右肩单挂）。\n图6 =【手机】  {资产库：手机}（沈幼怡的裸机，深黑钛边、磨砂黑背板、左上三摄，横持）。\n\n【本段现场生成】\n1. 白鞋柜旁两只刚脱下的黑色浅口平底鞋，鞋尖一前一后。鞋柜侧墙空出可以靠箱的位置。\n2. 【手机】横屏亮起一页长消息，白底黑字，字高接近半屏，每行最多八个字位。取景只给消息末句。\n\n【本段整体基准】\n16:9，24fps，都市真人短剧，八月末下午，黑门合严。客厅窗缝透入的细光贴着白鞋柜落在浅木地板上，屏幕亮起才有一块冷白光映到下巴。人物面貌依各自图像，服饰、鞋袜和门向只按本段锁定栏所写。四镜实速硬切，鞋尖摆齐就震动。沈崇山的画外读声只给观众听，屋里两人只看字，嘴唇闭合。最后听见鼻腔里极短的一声笑。画面内除指定屏幕文字外，不显示任何字幕、水印与台标。\n\n【本段初始空间】\n从【陈诚公寓玄关】看向合严的黑门，左边白鞋柜，右边厨房。进门片刻，【沈幼怡】已经脱鞋，光脚蹲在白柜前，右肩挂【双肩书包】，左手在膝旁握暗屏【手机】，右手指尖搭在靠前的黑鞋上。【陈诚】站在她靠客厅一侧，左手握着【行李箱】全伸横条，箱子已挨到柜旁空墙。开镜45mm在厨房侧离地二十厘米，画左一只箱轮，画右两只鞋尖。\n\n【镜头01｜[0s-1s]｜一只箱子，两只鞋】\n45mm低位近景，机位在厨房一侧，离地二十厘米，齐鞋面斜看柜脚。画左【行李箱】靠墙的一只轮子刚停稳。画右【沈幼怡】光脚蹲着，右手指尖贴着凸出的那只黑鞋，轻轻往回拨了半寸。两只鞋尖刚好平齐。手离开鞋面，膝盖抬起，切在起身的开头。\n\n【镜头02｜[1s-3.5s]｜手里一震】\n35mm侧面中景，机位在白柜侧面齐腰朝客厅，近处【沈幼怡】正从蹲姿起身，远处【陈诚】侧对着她。[1s] 左手的【手机】短震，拇指原本就搭在横屏左上角，屏亮时恰好挡住发件名。【陈诚】闻声回头。镜头随她起身上扬，右手托住机身另一端，灰色【双肩书包】仍在右肩。她站直，屏光落到下巴，他的视线这才落向亮屏。\n\n【镜头03｜[3.5s-6s]｜你哥哥】\n65mm过肩特写，机位在【陈诚】身后，越过画边虚焦的白衣肩线，斜向下正对【沈幼怡】略仰的【手机】横屏。左拇指仍遮着发件名，画面上缘裁到正文末句上方。[3.5s-6s] 白底大黑字「你哥哥会照顾好你的。」第一行三个字，余下七个字位另起一行。画面稳住半秒，随后仅观众听见男声贴着字面读完。句号处切回握箱的人。\n[4s-6s]，画外音，【沈崇山】（画外正前，温声笃定尾音落稳）：「你哥哥会照顾好你的。」\n\n【镜头04｜[6s-8s]｜手还在箱柄上】\n40mm胸部以上近景，机位在厨房入口齐【陈诚】胸口，斜拍向白柜侧墙，亮屏的冷光只擦到他下巴一侧。起幅他正看画外下方的消息，读完末句，目光顺着自己的左臂往下移。摄影机沿目光略退、下俯，落幅放宽到胯部，保留嘴角和扣着【行李箱】横条中段的左手，双杆仍全伸。[7s] 嘴角短短一牵，四指还牢牢勾着，鼻腔漏出半声气笑。笑意留在嘴角，手指一直没松，嘴角和箱柄同时留在画里，到[8s]硬切黑。\n\n【本段终态】门仍关严。【沈幼怡】在柜边，黑鞋已摆齐，双手捧着亮屏，灰包仍在右肩。【陈诚】立在箱旁，左手仍扣住全伸横条，箱子已靠墙，四轮落地。"]</script>
+<script>
+const parts=JSON.parse(document.getElementById('raw').textContent), links=[...document.querySelectorAll('nav a')], secs=[...document.querySelectorAll('section')], selector=document.querySelector('select');
+links.forEach(l=>selector.add(new Option([...l.children].map(el=>el.textContent).join('  '),l.hash)));
+selector.onchange=()=>location.hash=selector.value;
+let active=-1;
+function show(){let index=0;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<=innerHeight*.32)index=i});if(active===index)return;active=index;links.forEach((a,i)=>a.classList.toggle('on',index===i));selector.selectedIndex=index;const nav=document.querySelector('nav');if(links[index].offsetTop<nav.scrollTop+12||links[index].offsetTop+52>nav.scrollTop+nav.clientHeight)nav.scrollTop=links[index].offsetTop-110}
+show();addEventListener('scroll',show,{passive:true});addEventListener('resize',show);
+document.querySelectorAll('.timer').forEach(btn=>btn.onclick=()=>{
+const wrap=btn.closest('.trial'),el=wrap.querySelector('.frame'),bar=wrap.querySelector('i');
+if(el.classList.contains('hidden-screen')){el.classList.remove('hidden-screen');bar.style.width='0';btn.textContent='按时长试读';return}
+const ms=Number(btn.dataset.seconds)*1000;btn.disabled=true;btn.textContent='试读中';bar.style.width='100%';bar.animate([{width:'100%'},{width:'0%'}],{duration:ms});
+setTimeout(()=>{bar.style.width='0';el.classList.add('hidden-screen');btn.disabled=false;btn.textContent='重新查看'},ms)});
+document.querySelectorAll('[data-idx],[data-model]').forEach(btn=>btn.onclick=async()=>{const key=btn.dataset.idx,content=key==='all'?parts.join('\n\n'):key===undefined?parts[Number(btn.dataset.model)].replace(/\{资产库：[^}]+\}/g,''):parts[+key],original=key===undefined?'复制模型稿':key==='all'?'复制项目全稿':'复制项目稿';let ok=false;try{await navigator.clipboard.writeText(content);ok=true}catch{const el=document.createElement('textarea');el.value=content;document.body.append(el);el.select();ok=document.execCommand('copy');el.remove()}btn.textContent=ok?'已复制':'请用纯文本稿';setTimeout(()=>btn.textContent=original,1600)});
+</script></html>

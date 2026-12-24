@@ -88,7 +88,7 @@ python cli.py init-from-url "https://xxx.feishu.cn/base/XxxYyyZzz" --name "重�
 
 **两种原文的分流**：
 - 上传的是**小说章节** → 走 `novel-to-drama`（B0a）转剧本；**集与章不绑定**：一章可多集、多章可一集，以剧本实际覆盖为准
-- 上传的是**已写好的成品剧本** → 跳过 B0a，harness 直接按集写入剧本表的 `初版剧本`（`对应原小说章节` 留空）
+- 上传的是**已写好的成品剧本** → 跳过改编，按集核对原稿和[剧本阶段复核](references/episode-review.md)，保留原文，`对应原小说章节` 留空。格式无法解析时先列缺口，不虚构章节。
 
 **项目路径策略（两种模式统一）**：
 
@@ -146,7 +146,9 @@ Phase A 完成后，全局资产就绪：设定卡 + 资产库（含形象图）
 
 对每一集重复：
 
-每集维护两份正式稿件。常规剧本存「初版剧本」，AI 提示词存「分镜设计稿」。切镜是导演的内部步骤，用户点名才另导出审镜稿。联合制稿可在本地完成 B0a、B0b 核对与 B1，再按同一份确认清单提交两份稿件。不要求先覆盖线上剧本。
+每集维护两份正式稿件。常规剧本存「初版剧本」，AI 提示词存「分镜设计稿」。同一行另存「分镜元数据」，管理笔记与剪辑点不进入提示词。切镜是导演的内部步骤，用户点名才另导出审镜稿。联合制稿可在本地完成 B0a、B0b 核对与 B1，再按同一份确认清单提交两份稿件。不要求先覆盖线上剧本。
+
+**开始或恢复制稿**　按[整集文字复核](references/episode-review.md)先查 `review --json`。B0a 单交剧本加 `--script-only`，B1 和联合交付必须查全稿。每场、每段审完即保存 `review.json`。列写入清单前从文件重跑，报告已核数、待核编号及素材阻塞。遇到改稿、重开会话或上下文压缩，按当前文件续审，不根据聊天摘要推断已通过。
 
 ### B0a: 小说转剧本（novel-to-drama）
 
@@ -171,7 +173,7 @@ Phase A 完成后，全局资产就绪：设定卡 + 资产库（含形象图）
 
 ### B0b: 资产提取（drama-asset-extraction 一体完成）
 
-B0a 定稿后、拆分镜之前运行。联合制稿使用本次定稿，旧集核对用线上稿。**逐集增量**：库里已有的资产直接复用，只为新资产补一句描述；一个资产 = 一行 = 一张图。
+B0a 定稿后、拆分镜之前运行。联合制稿使用本次定稿，旧集核对用线上稿。**逐集增量**：已有图先核现图，普通复用不回写，明确精修时逐行核对更新；一个资产 = 一行 = 一张图。
 
 1. 读取上下文（只读，无需确认）：
    ```bash
@@ -179,17 +181,19 @@ B0a 定稿后、拆分镜之前运行。联合制稿使用本次定稿，旧集�
    python cli.py read $WS --table 小说表 --chapter <对应原小说章节>   # 只读本集用到的几章原文，补长相/空间/道具细节
    python cli.py read $WS --table 剧本设定                          # 画风 / 画幅
    python cli.py read $WS --table 资产库
+   python cli.py read "$WS" --table 音色库
    ```
 2. 调用 `drama-asset-extraction` skill，产出：
-   - **角色**（含群像）：一句文字描述（≤50 字）
-   - **场景**：一场景一图，一句描述（≤50 字）
-   - **道具**：反复出现/推动剧情/需外观一致的，一句描述（≤50 字）
+   - **角色**按现图记录体态、五官、服装层次和本集穿脱
+   - 每个独立角色另交付[音色设计提示词、底色与习惯](../drama-asset-extraction/references/voice-profiles.md)，包括暂时沉默和纯画外角色。存于本地 `voice_profiles.json`，不进入图片表。
+   - **场景**从现图继承装修，从剧本反推动作空间，区分可见通路与待核方向
+   - **道具**核持握、接触面、数量和跨场状态变化
    - 复用清单、待补/未指定清单
 3. 机器校验（错误必须为 0）：
    ```bash
-   python skills/drama-asset-extraction/scripts/check_assets.py workspace/{剧名}/drafts/ep01_assets.json --library $WS
+   python skills/drama-asset-extraction/scripts/check_assets.py workspace/{剧名}/drafts/ep01_assets.json --library "$WS" --profiles "$WS/voice_profiles.json"
    ```
-4. **轻量确认**（不计为正式确认点）：展示资产清单表（类型/名称/新建或复用/描述字数）与写入清单，确认后写入文字资产（不出图）。**只写新建项**；复用项不进 data（写入按 `name` upsert，`status=复用` 的行 CLI 也会跳过）：
+4. **轻量确认**（不计为正式确认点）：展示资产清单表（类型/名称/新建或复用/描述字数）与写入清单，确认后写入文字资产（不出图）。**新增数组只写新建项**。补原记录、受托精修使用带旧值的独立清单。普通复用项不进 data（写入按 `name` upsert，`status=复用` 的行 CLI 也会跳过）：
    ```bash
    python cli.py write $WS --table 资产库 --data @assets_new.json
    # 每行必须带 kind（角色/场景/道具），CLI 按 kind 落 类型 字段
@@ -197,12 +201,24 @@ B0a 定稿后、拆分镜之前运行。联合制稿使用本次定稿，旧集�
 5. 资产图**懒加载出图**：待 B1 确定本集实际依赖后，调用 `drama-asset-generation` 按类型套版式（角色四视角 / 场景四视角资料图 / 道具双视角），只为本集用到的资产生成（花预算，清单须列对象与预估花费）。逐张过验收清单；场景图出完还须过 `drama-asset-extraction/references/scene-consistency.md` 的**一致性检查**，硬指标不过不得进入视频生成
 6. 旧 skill `script-to-scene-assets` / `novel-to-character-assets` 已并入本 skill，不再单独调用
 
+### B0b 美术复核和出图前检查
+
+逐集执行[美术设计与验收](../drama-asset-extraction/references/art-direction.md)。以定稿剧本和原图为依据，逐项说明生成所需、只供核对和未定方向。剧情动作改变则重查对应场次。入库文字、图片预检、生成授权、成图验收分别报告。
+
+- 同步描述及备注后回读对比原记录、原备注、路径、局部变更及「涉及资产」。已存在的记录不得重复新建。复杂关系保留本地，换电脑须携带原图和项目 JSON。
+- 运行 `python cli.py asset-preflight "$WS" --episode "$N" --json`。看阻断项和实际请求，不将本地缓存等同在线结果。单项出图前再按精确名称预览。未决入口不得以文字覆盖，其他无关资产可独立核对。
+- 出图后逐张开原图登记版本和依据，以 `--require-images` 统计图像验收，物理关系另过空间复核。只通过文字不算具备出片条件。旧集按原有流程核对，避免风格继承反向改变旧集镜头绑定。
+
+### B0b 之后可按需制作角色样音
+
+用户要求试音、选声、换声或回填时，调用 [drama-voice-generation](../drama-voice-generation/SKILL.md)。已有文字档案或正式样音时直接从所需阶段开始。对照本集发声段与并发角色人数准备单人样句。由 Sound 生成，用户试听选定后才可在授权范围内更新音色库路径和来源。飞书回读与本机文件都核对后，交导演按发声人另存分镜。未选中时保留原声音或文字底色。制作样音不自动触发逐句配音、改稿写回或出片。
+
 ### B1 分镜设计稿（drama-director-design）
 
-1. 用 `python cli.py config "$WS" --json` 取当前档位与 `max_segment_seconds`。读取本集初版剧本、涉及资产、线上设计稿、剧本设定和资产库。联合改稿时以本次定稿的常规剧本为准，核对已有线上手改内容，必要时检查相邻集，不从小说补戏。
-2. [导演](../drama-director-design/SKILL.md) 逐场内部拆镜，按观众要看懂的动作与结果选择切点，直接交付 `drafts/epNN/design.txt`。按第 17 节用同集剧本和分镜完成四项检查，汇总图号、素材缺口与时间。缺资产交 B0b，出图另行确认。
-3. **确认点 3**　列明集号、改动范围、段数、镜数、各段秒数与总长、档位、缺项及字数。单改分镜只提交 `episode` 和 `分镜设计稿`。联合交付可在同一张清单中列两份稿件，同一行提交 `episode`、`script`、`分镜设计稿`。确认后用 `write --table 剧本表` 写回，按集 `read` 逐字段比对。只要文字稿时到此结束。
-4. **按需出片**　直接使用已确认的线上稿。CLI 按段头派生 `ep01_p01` 等段号，按锁定区顺序解析资产。先预检本集和预览目标段，核对图片、时长与费用。未通过时停在预览。逐次列明生成清单，确认后只生成指定段。
+1. 用 `python cli.py config "$WS" --json` 取当前档位与 `max_segment_seconds`。读取本集初版剧本、涉及资产、线上设计稿、剧本设定、资产库、音色库和本地角色声音档案。联合改稿时以本次定稿的常规剧本为准，核对已有线上手改内容，必要时检查相邻集，不从小说补戏。
+2. [导演](../drama-director-design/SKILL.md) 逐场内部拆镜，按观众要看懂的动作与结果选择切点，交付 `drafts/epNN/design.txt` 和同目录 `design.metadata.json`。按[元数据契约](../drama-director-design/references/design-metadata.md)分开模型正文与制作管理字段。按第 17 节用同集剧本和分镜完成四项检查，逐段检查视觉同名锚点、发声人同一行的音色ID或短声线、素材缺口、时长及固定视频尾缀。缺资产交 B0b，出图另行确认。
+3. **确认点 3**　列明集号、改动范围、段数、镜数、各段秒数与总长、档位、缺项及字数。更新分镜提交 `episode`、`分镜设计稿`、`分镜元数据`。字段迁移单列，使用 `migrate-schema --metadata-only`。联合交付可在同一张清单中列两份稿件，同一行提交 `episode`、`script`、`分镜设计稿`、`分镜元数据`。确认后用 `write --table 剧本表` 写回，按集 `read` 逐字段比对。只要文字稿时到此结束。
+4. **按需出片**　直接使用已确认的线上稿。CLI 按段头派生 `ep01_p01` 等段号，按锁定区的名称和锚点解析资产，展开后视频尾缀仍在最后。先预检本集和预览目标段，核对图片、时长与费用。未通过时停在预览。逐次列明生成清单，确认后只生成指定段。
 
 ```bash
 python cli.py preflight "$WS" --episode 1
@@ -222,8 +238,8 @@ python cli.py generate "$WS" --target 分镜段:ep01_p01
 | `drama-initializer` | A1 | 上传小说/剧本 → 剧本设定 + 资产库 |
 | `drama-asset-generation` | A2/B0b | 角色/场景/道具 → 版式化提示词 + 出图 + 逐张验收 |
 | `novel-to-drama` | B0a | 小说章节 → 正式常规剧本及取材区间，集与章不绑定 |
-| `drama-asset-extraction` | B0b | 剧本+小说 → 角色/场景/道具资产（一句 ≤50 字描述） |
-| `drama-director-design` | B1 | 按集制作、精修和校验分镜设计稿，维护剧本表同名字段 |
+| `drama-asset-extraction` | B0b | 剧本+小说 → 角色、场景、道具的可见描述与美术依赖 |
+| `drama-director-design` | B1 | 按集制作、精修和校验分镜设计稿与分镜元数据，只有正文交模型 |
 
 ## References
 

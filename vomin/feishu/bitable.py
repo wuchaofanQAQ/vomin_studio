@@ -1,6 +1,10 @@
 import os
+import json
 import time
 import requests
+
+from ..design_metadata import FIELD, needs_metadata, require_valid
+from ..segments import split_design
 
 
 class FeishuBitable:
@@ -86,6 +90,7 @@ class FeishuBitable:
                 {"field_name": "初版剧本", "type": 1},
                 {"field_name": "涉及资产", "type": 1},
                 {"field_name": "分镜设计稿", "type": 1},
+                {"field_name": FIELD, "type": 1},
                 {"field_name": "状态", "type": 3, "property": {"options": [
                     {"name": "待转剧本"}, {"name": "待编写"}, {"name": "草稿"},
                     {"name": "已确认"}, {"name": "已拆分镜"},
@@ -449,6 +454,50 @@ class FeishuBitable:
                 self.create_record(tid, fields)
         print(f"  小说表已同步: {len(ws.load_json('novels.json'))} 章")
 
+    def ensure_design_metadata(self, ws, *, dry_run):
+        """仅补剧本表一个文本字段，不触发历史的改名、状态和行迁移。"""
+        table_id = self._table_id(ws, "剧本表", "FEISHU_TABLE_EPISODE")
+        if not table_id or self.discover_tables().get("剧本表") != table_id:
+            raise ValueError("请核对当前项目的剧本表绑定")
+        url = self._api(f"bitable/v1/apps/{self.app_token}/tables/{table_id}/fields")
+        definition = next(f for f in self.TABLE_SCHEMA["剧本表"]["fields"] if f["field_name"] == FIELD)
+
+        def find():
+            params = {"page_size": 100}
+            while True:
+                resp = requests.get(url, headers=self._headers(), params=params, timeout=15)
+                resp.raise_for_status()
+                data = resp.json()
+                if data.get("code") != 0:
+                    raise RuntimeError(f"读取剧本表字段失败：{data.get('msg')}")
+                page = data["data"]
+                for item in page["items"]:
+                    if item["field_name"] == FIELD:
+                        if item.get("type") != definition["type"]:
+                            raise ValueError(f"剧本表已有同名字段 {FIELD}，类型不是文本，未改动")
+                        return True
+                if not page.get("has_more"):
+                    return False
+                token = page.get("page_token")
+                if not token or token == params.get("page_token"):
+                    raise RuntimeError("剧本表字段分页异常")
+                params["page_token"] = token
+
+        if find():
+            print(f"剧本表「{FIELD}」已存在，文本类型已核对，未修改")
+            return
+        if dry_run:
+            print(f"计划只在剧本表新增「{FIELD}」文本字段，未执行写入")
+            return
+        resp = requests.post(url, headers=self._headers(), json=definition, timeout=15)
+        resp.raise_for_status()
+        result = resp.json()
+        if result.get("code") != 0:
+            raise RuntimeError(f"创建{FIELD}失败：{result.get('msg')}")
+        if not find():
+            raise RuntimeError(f"已提交新增{FIELD}，回读未找到，请核对后再继续")
+        print(f"剧本表「{FIELD}」已新增，回读确认类型为文本")
+
     def pull_episodes(self, ws) -> list[dict]:
         """从飞书剧本表拉取到本地 episodes.json，返回剧本列表。"""
         table_id = self._table_id(ws, "剧本表", "FEISHU_TABLE_EPISODE")
@@ -470,6 +519,7 @@ class FeishuBitable:
                 "status": _text_val(f.get("状态", "待编写")),
                 "涉及资产": _text_val(f.get("涉及资产", "")),
                 "分镜设计稿": _text_val(f.get("分镜设计稿", "")),
+                FIELD: _text_val(f.get(FIELD, "")),
                 "_record_id": rec["record_id"],
             })
         episodes.sort(key=lambda e: e["episode"])
@@ -477,16 +527,20 @@ class FeishuBitable:
         print(f"  已从飞书拉取 {len(episodes)} 条剧本到本地")
         return episodes
 
-    def push_episodes(self, ws, episodes: list[dict] | None = None):
+    def push_episodes(self, ws, episodes: list[dict] | None = None, *, validate_only=False):
         """write 仅提交本次指定的集和字段。显式 push 才读取本地完整缓存。"""
+        from ..episode_review import validate_change
+        from ..video_models import CONFIG_KEY, max_segment_seconds
+
         table_id = self._table_id(ws, "剧本表", "FEISHU_TABLE_EPISODE")
         if not table_id:
             raise RuntimeError("未配置剧本表，无法同步")
-        if episodes is None:
+        bulk = episodes is None
+        if bulk:
             episodes = ws.load_json("episodes.json")
         if not episodes:
             print("  没有要同步的剧本数据")
-            return
+            return []
 
         def key(value):
             text = str(value).strip()
@@ -494,16 +548,19 @@ class FeishuBitable:
                 text = text[:-2]
             return str(int(text)) if text.isdecimal() else text
 
-        existing = {}
+        existing, current = {}, {}
         for rec in self.list_records(table_id):
             number = key(_text_val(rec.get("fields", {}).get("集号")))
             if number:
                 existing.setdefault(number, []).append(rec["record_id"])
+                current[number] = rec["fields"]
 
         columns = {"title": "集名", "source_chapters": "对应原小说章节",
                    "script": "初版剧本", "status": "状态",
-                   "涉及资产": "涉及资产", "分镜设计稿": "分镜设计稿"}
+                   "涉及资产": "涉及资产", "分镜设计稿": "分镜设计稿", FIELD: FIELD}
         changes = {}
+        expected = []
+        limit = None
         for ep in episodes:
             number = key(ep.get("episode", ""))
             if not number.isdecimal() or int(number) < 1:
@@ -517,12 +574,47 @@ class FeishuBitable:
             for label in ("涉及资产", "分镜设计稿"):
                 if not fields.get(label):
                     fields.pop(label, None)
+            prior = current.get(number, {})
+            # 全量 push 不覆盖未改动的三份文字字段，空的待编写占位行无需审稿。
+            if bulk:
+                for label in ("初版剧本", "分镜设计稿", FIELD):
+                    if label in fields and fields[label] == _text_val(prior.get(label)):
+                        fields.pop(label)
+            if FIELD in fields and fields[FIELD] == "":
+                if _text_val(prior.get(FIELD)):
+                    raise ValueError(f"第 {number} 集禁止用空值抹掉{FIELD}")
+                fields.pop(FIELD)
+            if FIELD in fields or "分镜设计稿" in fields:
+                design = fields.get("分镜设计稿", _text_val(prior.get("分镜设计稿")))
+                metadata = fields.get(FIELD, _text_val(prior.get(FIELD)))
+                shots = split_design(int(number), design)
+                if FIELD in fields or metadata or needs_metadata(shots):
+                    require_valid(shots, metadata)
+                if isinstance(fields.get(FIELD), dict):
+                    fields[FIELD] = json.dumps(metadata, ensure_ascii=False, separators=(",", ":"))
             if not fields:
+                if bulk:
+                    continue
                 raise ValueError(f"第 {number} 集没有可写入字段")
             if not ids and "分镜设计稿" in fields and not fields.get("初版剧本"):
                 raise ValueError(f"第 {number} 集不存在，请先核对集号和初版剧本")
+            if limit is None and ("分镜设计稿" in fields or FIELD in fields):
+                settings = ws.config.get("feishu", {}).get("tables", {}).get("系统设置", "")
+                raw = self.get_config_value(CONFIG_KEY, table_id=settings) if settings else ""
+                limit = max_segment_seconds(raw or (ws.config.get("ark") or {}).get("video_model"))
+            relevant = ("source_chapters", "script", "分镜设计稿", FIELD)
+            original = {k: _text_val(prior.get(columns[k])) for k in relevant}
+            update = {k: fields[columns[k]] for k in relevant if columns[k] in fields}
+            validate_change(ws, {"episode": int(number), **original}, update, limit=limit)
+            # 回读同一组依赖，防止写入期间线上保留字段也被改了。
+            if "分镜设计稿" in update or FIELD in update:
+                expected.append({"episode": int(number), **original, **update})
+            elif "script" in update:
+                expected.append({"episode": int(number), "script": update["script"]})
             changes[number] = (ids, fields)
 
+        if validate_only:
+            return expected
         for number, (ids, fields) in changes.items():
             if ids:
                 self.update_record(table_id, ids[0], fields)
@@ -531,6 +623,7 @@ class FeishuBitable:
                 fields.setdefault("状态", "待编写")
                 self.create_record(table_id, {"集号": number, **fields})
                 print(f"  飞书创建剧本: {number}")
+        return expected
 
     def ensure_fields(self, table_id: str, field_defs: list[dict]) -> list[str]:
         """给已存在的表补缺失字段；已存在则跳过。返回新建的字段名。"""
@@ -598,6 +691,10 @@ class FeishuBitable:
             current = _text_val(rec.get("fields", {}).get("文件路径"))
             if "expected_file_path" in row and current != row["expected_file_path"]:
                 raise ValueError(f"文件路径已变化，请重新读取：{name}")
+            for column in ("description", "note", "kind"):
+                key = "expected_" + column
+                if key in row and _text_val(rec.get("fields", {}).get(columns[column])) != row[key]:
+                    raise ValueError(f"{columns[column]}已变化，请重新读取：{name}")
             fields = {label: row[k] for k, label in columns.items() if k in row}
             if not fields:
                 raise ValueError(f"没有可写入的资产字段：{name}")
@@ -620,11 +717,57 @@ class FeishuBitable:
                 self.create_record(table_id, {"名称": name, **fields})
         print(f"  资产库已同步 {len(changes)} 条")
 
+    def sync_voice_profiles(self, ws, profiles):
+        """按音色ID登记文字档案，不把文字当作样音，也不覆盖线上手改。"""
+        from ..voice import validate_profiles
+
+        table_id = self._table_id(ws, "音色库", "FEISHU_TABLE_VOICE")
+        if not table_id or not validate_profiles(profiles):
+            raise ValueError("请核对音色库绑定和待同步的角色档案")
+        existing = self.pull_voices(ws)
+        expected, create = {}, []
+        for role, profile in profiles.items():
+            key = profile.get("voice_id", role)
+            if key in expected or not profile.get("design_prompt"):
+                raise ValueError(f"【{role}】音色ID重复或缺少音色设计提示词")
+            if "voice_id" not in profile and any(r["character"] == role and r["name"] != key for r in existing):
+                raise ValueError(f"【{role}】已有其他音色ID，请在档案中指定 voice_id")
+            prompt = profile["design_prompt"]
+            notes = f"声音底色：{profile['voice']}\n说话习惯：{profile['habit']}"
+            fields = {"name": key, "character": role, "description": prompt, "notes": notes}
+            expected[key] = fields
+            matches = [r for r in existing if r["name"] == key]
+            if not matches:
+                create.append({"音色ID": key, "角色名": role, "音色描述": prompt, "备注": notes})
+            elif len(matches) > 1 or any(matches[0][k] != v for k, v in fields.items()):
+                raise ValueError(f"音色ID「{key}」已有不同内容或重复记录，请先核对")
+
+        for fields in create:
+            self.create_record(table_id, fields)
+        actual = self.pull_voices(ws)
+        for key, fields in expected.items():
+            matches = [r for r in actual if r["name"] == key]
+            if len(matches) != 1 or any(matches[0][k] != v for k, v in fields.items()):
+                raise ValueError(f"音色ID「{key}」回读不一致，请核对线上记录")
+        ws.invalidate_cache("voices")
+        print(f"[音色库] 新增 {len(create)} 条，逐项回读一致 {len(expected)} 条")
+
+    def publish_voice_sample(self, ws, before, expected):
+        """再次核对目标行，音频和同一候选的档案变更一次提交。"""
+        table_id = self._table_id(ws, "音色库", "FEISHU_TABLE_VOICE")
+        matches = [r for r in self.pull_voices(ws) if r["name"] == before["name"]]
+        if not before.get("_record_id") or matches != [before]:
+            raise ValueError("音色库记录已变化，请重新核对")
+        columns = {"file_path": "文件路径", "source": "来源", "description": "音色描述", "notes": "备注"}
+        fields = {label: expected[k] for k, label in columns.items() if before[k] != expected[k]}
+        if fields:
+            self.update_record(table_id, before["_record_id"], fields)
+
     def pull_voices(self, ws) -> list[dict]:
         """从飞书音色库拉取到本地 voices.json，返回音色列表。"""
         table_id = self._table_id(ws, "音色库", "FEISHU_TABLE_VOICE")
         if not table_id:
-            return ws.load_json("voices.json")
+            raise ValueError("未找到音色库表，不能确认音色ID")
 
         voices = []
         for rec in self.list_records(table_id):

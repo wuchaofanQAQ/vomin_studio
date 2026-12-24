@@ -9,6 +9,7 @@ from pathlib import PurePosixPath, PureWindowsPath
 import yaml
 
 from .segments import split_design
+from .timbre import ROLE, SOUND, VoiceLibrary
 
 
 class Workspace:
@@ -126,14 +127,20 @@ class Workspace:
         self._cache[cache_key] = data
         return data
 
-    def load_segments(self, episode: int | None = None) -> list[dict]:
-        """已绑定项目直接读取线上剧本表。读取失败时不能拿旧稿出片。"""
+    def current_episodes(self) -> list[dict]:
+        """正式复核与生成读取整集，读取失败时不能拿旧缓存替代。"""
         if self.feishu:
             episodes = self.feishu.pull_episodes(self)
         elif self.config.get("feishu", {}).get("app_token"):
             raise RuntimeError("无法连接已绑定的飞书项目，请先检查飞书配置")
         else:
-            episodes = self.load_episodes()
+            episodes = self.load_json("episodes.json")
+        self._cache["episodes"] = episodes
+        return episodes
+
+    def load_segments(self, episode: int | None = None) -> list[dict]:
+        from .episode_review import episode_number
+        episodes = self.current_episodes()
         state = self.load_json("generation_state.json") or {}
         segments = []
         review = None
@@ -142,16 +149,34 @@ class Workspace:
             design = (row.get("分镜设计稿") or "").strip()
             if not design:
                 continue
-            number = int(row["episode"])
+            number = episode_number(row.get("episode"))
             if episode is not None and number != episode:
                 continue
             if number in seen:
                 raise ValueError(f"剧本表第 {number} 集有多份设计稿，请先消除重复集号")
             seen.add(number)
-            for segment in split_design(number, design):
+            from .design_metadata import FIELD, bind_metadata, needs_metadata
+            chunks = split_design(number, design)
+            if row.get(FIELD) or (FIELD in row and needs_metadata(chunks)):
+                bind_metadata(chunks, row[FIELD])
+            for segment in chunks:
                 previous = state.get(segment["shot_id"], {})
                 if previous.get("version") == self._segment_version(segment):
                     segment.update({k: previous[k] for k in self._STATE_KEYS if k in previous})
+                    if segment.get("video_path") and (previous.get("audio_hashes") or "音色库" in segment["prompt"]):
+                        # 音色ID不变也可能已经换声。只标记受影响的旧片，保留成片与任务ID。
+                        try:
+                            audio = []
+                            self.expand_prompt(segment["prompt"], audio_out=audio)
+                            self.expand_prompt(self.get_global_prompt(), audio_out=audio)
+                            current_audio = []
+                            for path in audio:
+                                with open(path, "rb") as f:
+                                    current_audio.append(hashlib.sha256(f.read()).hexdigest())
+                            if current_audio != previous.get("audio_hashes"):
+                                segment["status"] = "待复核"
+                        except (OSError, ValueError):
+                            segment["status"] = "待复核"
                     if segment.get("video_path") and (previous.get("scene_version") or "场景：" in segment["prompt"]):
                         # 保留旧成片供比对，避免沿用审核结论或自动重跑收费任务。
                         from .scene_review import SceneReview
@@ -163,10 +188,12 @@ class Workspace:
                                 segment["status"] = "待复核"
                         except (OSError, ValueError):
                             segment["status"] = "待复核"
+                if segment.get("metadata_issues") and segment.get("video_path"):
+                    segment["status"] = "待复核"
                 segments.append(segment)
         return sorted(segments, key=lambda s: s["episode"])
 
-    _STATE_KEYS = ("status", "task_id", "video_path", "audio_path", "notes", "scene_version")
+    _STATE_KEYS = ("status", "task_id", "video_path", "audio_path", "notes", "scene_version", "audio_hashes")
 
     @staticmethod
     def _segment_version(segment: dict) -> str:
@@ -206,7 +233,19 @@ class Workspace:
         return self._load_from_feishu("assets", "pull_assets", "assets.json")
 
     def load_voices(self) -> list[dict]:
-        return self._load_from_feishu("voices", "pull_voices", "voices.json")
+        """音色文件按音色 ID 查找，已绑定的项目不可用过期缓存代替在线核对。"""
+        if "voices" in self._cache:
+            return self._cache["voices"]
+        if self.feishu:
+            try:
+                self._cache["voices"] = self.feishu.pull_voices(self)
+            except Exception as exc:
+                raise ValueError(f"音色库读取失败，不能用旧缓存绑定音频：{exc}") from exc
+        elif self.config.get("feishu", {}).get("app_token"):
+            raise ValueError("无法连接已绑定的飞书项目，不能核实音色库")
+        else:
+            self._cache["voices"] = self.load_json("voices.json")
+        return self._cache["voices"]
 
     def get_global_prompt(self) -> str:
         """从 settings.json 中收集所有设定项的全局提示词，拼接返回。"""
@@ -245,7 +284,6 @@ class Workspace:
         "生图工作台": ("load_workbench", "name", ["result_path", "ref_image"]),
         "素材库": ("load_assets", "name", ["file_path"]),
         "剧本设定": ("load_settings", "name", ["ref_image_path"]),
-        # 以下表不携带可传递给生成 API 的素材，仅登记引用会报错提示
         "音色库": ("load_voices", "name", ["file_path"]),
         "剧本表": ("load_episodes", "episode", []),
     }
@@ -300,6 +338,7 @@ class Workspace:
         通用语法（中英文冒号均可，推荐中文冒号）：
             {资产库：林砚}          → 收集角色的形象图（等价 {资产库:林砚}）
             {资产库：写字楼大堂}     → 收集场景的参考图
+            {音色库：声线A}         → 按音色ID收集参考音频并保留角色对应关系
             {生图工作台：任务名}     → 收集工作台任务的结果图
             {素材库：素材ID}        → 按素材文件类型收集图片/视频
             {剧本设定：画面风格}     → 收集设定项的全局参考图
@@ -315,6 +354,7 @@ class Workspace:
         characters_found = []
         scenes_found = []
         errors = []
+        audios = audio_out if audio_out is not None else []
         sheet_cache: dict[str, dict] = {}
 
         def _row_map(sheet: str):
@@ -340,8 +380,8 @@ class Workspace:
                 if abs_file not in ref_videos:
                     ref_videos.append(abs_file)
             elif ext in self.AUDIO_EXTS:
-                if audio_out is not None and abs_file not in audio_out:
-                    audio_out.append(abs_file)
+                if abs_file not in audios:
+                    audios.append(abs_file)
             else:
                 errors.append(f"{{{kind}：{name}}} 不支持的素材类型: {path_val}")
 
@@ -355,6 +395,19 @@ class Workspace:
                     f"不支持的引用表「{kind}」；可用表：{ '、'.join(self.REF_SHEETS.keys()) }"
                 )
                 return ""
+            prefix = template[template.rfind("\n", 0, m.start()) + 1:m.start()].strip()
+            if kind == "音色库":
+                role = ROLE.match(prefix)
+                speaker = role[1] if role else None
+                try:
+                    path = VoiceLibrary(self.root, self.load_voices()).resolve(name, speaker)
+                except (ValueError, OSError) as exc:
+                    errors.append(str(exc))
+                    return ""
+                if path not in audios:
+                    audios.append(path)
+                # 此序号仅属于此请求实际附带的音频列表，画布稿不使用素材序号。
+                return f"沿用参考音频{audios.index(path) + 1}的音色" if SOUND.search(prefix) else ""
             _, _, file_fields = self.REF_SHEETS[kind]
             row = _row_map(kind).get(name)
             if row:
@@ -388,6 +441,10 @@ class Workspace:
                     errors.append(f"{{{kind}：{name}}} 素材文件不存在: {missing_paths[0]}")
                 else:
                     errors.append(f"{{{kind}：{name}}} 对象存在但没有关联素材文件")
+            if kind == "资产库" and re.search(r"外貌设定[：:]$", prefix):
+                if row.get("kind") != "角色" or os.path.splitext(row.get("file_path") or "")[1].lower() not in self.IMAGE_EXTS:
+                    errors.append(f"【{name}】外貌设定须引用角色图片")
+                return f"沿用【{name}】的角色参考图"
             return ""
 
         # 通用 {sheetName:rowId} / {sheetName：rowId}，中英文冒号均支持
@@ -414,7 +471,7 @@ class Workspace:
         try:
             _, images, _, _, videos = self.expand_prompt(prompt)
         except ValueError as e:
-            return [ln.strip() for ln in str(e).splitlines()[1:] if ln.strip()]
+            return [ln.strip() for ln in str(e).splitlines()[1:] if ln.strip()] or [str(e)]
 
         for path in images:
             problem = self._image_problem(path)

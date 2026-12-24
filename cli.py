@@ -273,6 +273,18 @@ def _segments(ws, *, episode=None, shot_id=None):
     return shots
 
 
+def _print_edit_plan(shots):
+    from vomin.segments import WINDOW_RE
+    if any(s.get("metadata_issues") for s in shots):
+        print("分镜元数据有误或接镜待核，暂不计算成片时长")
+        return
+    if shots and all("cut_at" in s for s in shots):
+        duration = sum(float(WINDOW_RE.fullmatch(s["timeline"])[2]) for s in shots)
+        cut = sum(s["cut_at"] for s in shots)
+        print(f"元数据核对通过 · 生成 {duration:g}s · 剪辑余量 {duration-cut:g}s · 计划成片 {cut:g}s")
+        print("段内切出点：" + "、".join(f"{s['shot_id']} {s['cut_at']:g}s" for s in shots))
+
+
 def cmd_status(args):
     from vomin.workspace import Workspace
     ws = resolve_workspace(args.workspace)
@@ -286,6 +298,10 @@ def cmd_status(args):
     print(f"本地目录: {ws.root}")
     print(f"预算: {cfg.get('budget', {}).get('spent', 0):.2f} / {cfg.get('budget', {}).get('total_limit', 5000)} 元")
     print(f"分镜设计稿: {len(shots)} 段")
+    _print_edit_plan(shots)
+    for shot in shots:
+        for problem in shot.get("metadata_issues", []):
+            print(f"  {shot['shot_id']}: {problem}")
 
     lib = ws.load_assets_lib()
     chars = [a for a in lib if a.get("kind") == "角色"]
@@ -353,47 +369,50 @@ def _image_prompt_from_desc(desc: str) -> str:
     return d.strip().strip("。；;，, \n")
 
 
-def _apply_global_style(ws, prompt: str) -> str:
-    """短提示词（≤120 字，资产图）自动追加剧本设定的全局画风；长提示词视为已自带画风。"""
-    gp = (ws.get_global_prompt() or "").strip()
-    if gp and len(prompt) < 120 and gp[:12] not in prompt:
-        return f"{prompt}，{gp}"
-    return prompt
+def cmd_asset_preflight(args):
+    """查看实际请求，不调用图片生成服务。"""
+    import json
+    from contextlib import redirect_stdout
+    from vomin.asset_design import preview
+
+    try:
+        with redirect_stdout(sys.stderr if args.json else sys.stdout):
+            result = preview(resolve_workspace(args.workspace), args)
+    except (OSError, ValueError, RuntimeError) as exc:
+        result = {"ok": False, "errors": [str(exc)], "assets": []}
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print("本地缓存预览" if args.local else "资产请求预览")
+        for plan in result["assets"]:
+            print(f"【{plan['name']}】{plan['ratio']}  原图{plan['image']}")
+            print("随图参考", plan["references"], "仅核对", plan["check_only"])
+            print(plan["prompt"])
+        for error in result["errors"]:
+            print("  !", error)
+        print("预览不代表成图验收通过。")
+    if not result["ok"]:
+        sys.exit(1)
 
 
 def _generate_asset_lib(ws, asset, lib):
-    """按资产类型生成图（角色四视角 / 场景 / 道具双视角）。"""
-    import base64 as _b64
+    """提交与 asset-preflight 一致的提示词、画幅和参考图。"""
+    from vomin.asset_design import asset_plan, check_target_source
+
+    plan = asset_plan(ws, asset, lib)
+    if plan["blockers"]:
+        raise ValueError(" / ".join(plan["blockers"]))
+    check_target_source(ws, asset["name"])
     from vomin.ark.client import ArkClient
     from vomin.ark.image import ImageClient
-    import importlib.util as _ilu
 
-    spec = _ilu.spec_from_file_location(
-        "asset_prompt",
-        os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                     "skills", "drama-asset-generation", "scripts", "asset_prompt.py"))
-    ap = _ilu.module_from_spec(spec)
-    spec.loader.exec_module(ap)
-
-    kind = asset.get("kind") or "道具"
-    desc = (asset.get("description") or "").strip()
-    if not desc:
-        print("  跳过：资产没有描述")
-        return
-    prompt = ap.build(kind, desc)
-
-    final_prompt, ref_images, _, _, _ = ws.expand_prompt(prompt, skip_self=("资产库", asset["name"]))
-    if kind == "场景":
-        from vomin.scene_review import scene_sources
-        ref_images, directions = scene_sources(ws, asset["name"], lib, ref_images)
-        if directions:
-            for i, source in enumerate(ref_images, 1):
-                print(f"  参考图{i}: {ws.rel(source)}")
-            final_prompt = "\n".join([*directions, final_prompt])
-    final_prompt = _apply_global_style(ws, final_prompt)
-
+    kind = plan["kind"]
+    final_prompt = plan["prompt"]
+    ref_images = [ws.abs(p) for p in plan["references"]]
+    for ref in plan["references"]:
+        print(f"  参考图: {ref}")
     model = ws.config.get("ark", {}).get("image_model", "doubao-seedream-5-0-flash-260915")
-    ratio = ap.RATIO[kind]
+    ratio = plan["ratio"]
     sub = {"角色": "characters", "场景": "scenes", "道具": "props"}.get(kind, "props")
 
     print(f"  模型: {model}")
@@ -635,11 +654,12 @@ _PROMPT_DLG_RE = re.compile(r"^【对白\s*[\d:.]+\s*-\s*[\d:.]+\s*s?】(.+)$")
 
 def _dialogue_from_prompt(prompt: str) -> str:
     """从设计稿的发声时窗提取说话人与原话，兼容原先的【对白】行。"""
+    from vomin.voice import parse_delivery
     lines = []
     for raw in (prompt or "").splitlines():
-        timed = re.fullmatch(r"\[[\d.]+s-[\d.]+s\]，[^【]*【([^】]+)】[^：]*：「(.+)」", raw.strip())
+        timed = parse_delivery(raw)
         if timed:
-            lines.append(f"{timed[1]}：{timed[2]}")
+            lines.append(f"{timed.speaker}：{timed.text}")
             continue
         m = _PROMPT_DLG_RE.match(raw.strip())
         if m:
@@ -663,6 +683,47 @@ def _dialogue_lines(shot, fallback_speaker):
         else:
             lines.append((fallback_speaker, raw.strip()))
     return lines
+
+
+def _voice_preflight(ws, shots):
+    from vomin.voice import check_voices, load_profiles
+    from vomin.timbre import REFERENCE, VoiceLibrary
+    try:
+        profiles = load_profiles(ws.root)
+        if profiles is None and any(re.search(r"声音设定[:：]", s["prompt"]) for s in shots):
+            profiles = {}
+        library = None
+        if any(REFERENCE.search(s["prompt"]) for s in shots):
+            library = VoiceLibrary(ws.root, ws.load_voices())
+        errors, notes = check_voices(shots, profiles, library, review_cues=True)
+    except (OSError, ValueError) as exc:
+        return [f"声音档案读取失败：{exc}"]
+    for note in notes:
+        print(f"  试读提醒：{note}")
+    return errors
+
+
+def _tts_prompts(shot, fallback, char_map, profiles):
+    """用发声原行构建可选配音文本。状态栏的简写会丢掉语气，不能用于配音。"""
+    from vomin.voice import parse_delivery
+    timed = [d for raw in shot.get("prompt", "").splitlines() if (d := parse_delivery(raw))]
+
+    def voice(name):
+        return ((profiles or {}).get(name, {}).get("voice")
+                or char_map.get(name, {}).get("voice_desc") or "青年，普通话标准")
+
+    if timed:
+        return [line.tts_prompt(voice(line.speaker)) for line in timed]
+    dialogue = shot.get("dialogue") or _dialogue_from_prompt(shot.get("prompt", ""))
+    return [f'{name}（{voice(name)}）说道："{text}"'
+            for name, text in _dialogue_lines({"dialogue": dialogue}, fallback)]
+
+
+def _model_prompt(prompt, global_style=""):
+    """预览、预检与真正提交共用。参数始终是正文和全局风格两个字符串。"""
+    from vomin.design_metadata import model_text
+    from vomin.video_prompt import merge_video_style
+    return model_text(merge_video_style(prompt, global_style))
 
 
 def _generate_shot(ws, shot, *, tts_only=False, video_cfg: dict | None = None):
@@ -700,9 +761,14 @@ def _generate_shot(ws, shot, *, tts_only=False, video_cfg: dict | None = None):
     dialogue = shot.get("dialogue") or _dialogue_from_prompt(shot.get("prompt", ""))
     tts_enabled = (cfg.get("tts", {}) or {}).get("enabled", True)
     if dialogue and tts_enabled:
+        from vomin.voice import load_profiles
+        if tts_only:
+            problems = _voice_preflight(ws, [shot])
+            if problems:
+                sys.exit("已阻止配音：\n" + "\n".join(problems))
         _, _, prompt_chars, _, _ = ws.expand_prompt(shot.get("prompt", ""))
         fallback = shot.get("speaker") or (prompt_chars[0] if prompt_chars else "旁白")
-        lines = _dialogue_lines({**shot, "dialogue": dialogue}, fallback)
+        lines = _tts_prompts(shot, fallback, char_map, load_profiles(ws.root))
 
         for old_rel in filter(None, (shot.get("audio_path") or "").split(";")):
             bak = ws.backup(old_rel)
@@ -712,10 +778,7 @@ def _generate_shot(ws, shot, *, tts_only=False, video_cfg: dict | None = None):
         tts = DoubaoTTS()
         tts_cfg = cfg.get("tts", {}) or {}
         audio_rels = []
-        for idx, (speaker_name, text) in enumerate(lines, 1):
-            voice_desc = (char_map.get(speaker_name) or {}).get("voice_desc") or "青年，普通话标准"
-            text_prompt = f'{speaker_name}（{voice_desc}）说道："{text}"'
-
+        for idx, text_prompt in enumerate(lines, 1):
             audio_rel = f"ep{ep:02d}/audio/{shot_id}_{idx:02d}.mp3"
             os.makedirs(os.path.dirname(ws.abs(audio_rel)), exist_ok=True)
             print(f"  TTS[{idx}/{len(lines)}]: {text_prompt[:50]}...")
@@ -733,19 +796,19 @@ def _generate_shot(ws, shot, *, tts_only=False, video_cfg: dict | None = None):
     if not tts_only:
         from vomin.ark.client import ArkClient
         from vomin.ark.video import VideoClient
-
         ref_audios: list[str] = []
         final_prompt, ref_images, chars_found, scenes_found, ref_videos = ws.expand_prompt(
             shot["prompt"], audio_out=ref_audios)
 
         global_prompt_raw = ws.get_global_prompt()
+        global_expanded = ""
         if global_prompt_raw:
             global_expanded, global_refs, _, _, global_videos = ws.expand_prompt(
                 global_prompt_raw, audio_out=ref_audios)
-            final_prompt = f"{final_prompt}，{global_expanded}"
             ref_images = list(ref_images) + [r for r in global_refs if r not in ref_images]
             ref_videos = list(ref_videos) + [r for r in global_videos if r not in ref_videos]
 
+        final_prompt = _model_prompt(final_prompt, global_expanded)
         print(f"  提示词: {final_prompt[:80]}...")
         content = [{"type": "text", "text": final_prompt}]
 
@@ -783,10 +846,23 @@ def _generate_shot(ws, shot, *, tts_only=False, video_cfg: dict | None = None):
             })
             print(f"  参考视频: {ws.rel(vid_path)}")
 
-        # 参考音色只在提示词里 {…} 引用音频文件时传入；默认让 2.5 自己出声
+        # 只发送实际绑定的样音。提交前复核本次读到的内容，避免上传被换掉的文件。
+        import hashlib
+        from pathlib import Path
+        from vomin.timbre import audio_problems
+        audio_errors = audio_problems(ref_audios, video_cfg.get("slug"), bool(all_refs or ref_videos))
+        if audio_errors:
+            sys.exit("已阻止生成视频：" + "；".join(audio_errors))
+        shot["audio_hashes"] = []
         for audio_abs in ref_audios:
             with open(audio_abs, "rb") as af:
-                audio_b64 = b64.b64encode(af.read()).decode()
+                raw_audio = af.read()
+            digest = hashlib.sha256(raw_audio).hexdigest()
+            shot["audio_hashes"].append(digest)
+            if ws.rel(audio_abs).replace("\\", "/").casefold().startswith("ref/voices/approved/"):
+                if digest != Path(audio_abs).stem:
+                    sys.exit("正式样音已变，已阻止视频提交")
+            audio_b64 = b64.b64encode(raw_audio).decode()
             ext = os.path.splitext(audio_abs)[1].lstrip(".").lower() or "mp3"
             mime = {"mp3": "audio/mpeg", "wav": "audio/wav", "m4a": "audio/mp4",
                     "aac": "audio/aac", "flac": "audio/flac"}.get(ext, "audio/mpeg")
@@ -843,16 +919,39 @@ def _preflight_shots(ws, shots, *, review=None) -> list[str]:
     """每个生成入口在消费预算前执行相同的文件与空间复核。"""
     from vomin.scene_review import SceneReview
     from vomin.segments import segment_problems
+    from vomin.directing import review_direction
+    from vomin.screen_reading import reading_label, reading_summary
+    from vomin.timbre import audio_problems
 
     try:
         review = review or SceneReview(ws)
     except (OSError, ValueError) as exc:
         return [f"场景复核文件读取失败：{exc}"]
-    problems = []
+    problems = _voice_preflight(ws, shots)
+    try:
+        global_prompt = ws.get_global_prompt()
+    except (ValueError, OSError) as exc:
+        return problems + [f"全局风格读取失败：{exc}"]
+    loads = []
+    for note in review_direction(shots, global_prompt, loads=loads, errors=problems):
+        print(f"  导演复核：{note}")
+    if loads:
+        flagged = sum(any(n.startswith(("动作负荷", "执行时窗", "微表演")) for n in row["notes"]) for row in loads)
+        print(f"  单镜动作负荷筛查 {len(loads)} 镜，时窗待复核 {flagged} 镜（文字估算）")
+        summary = reading_summary(loads)
+        if summary["shots"]:
+            print("  " + reading_label(summary))
     for shot in shots:
         issues = segment_problems(shot) + ws.validate_asset_refs(shot["prompt"])
         if not issues:
             try:
+                audios = []
+                expanded, images, _, _, videos = ws.expand_prompt(shot["prompt"], audio_out=audios)
+                style, extra, _, _, other = ws.expand_prompt(global_prompt, audio_out=audios)
+                _model_prompt(expanded, style)
+                if audios:
+                    visual = bool(images or extra or videos or other or ws.get_global_ref_images())
+                    issues.extend(audio_problems(audios, _video_model_cfg(ws)["slug"], visual))
                 issues.extend(review.check(shot))
             except (OSError, ValueError) as exc:
                 issues.append(str(exc))
@@ -864,13 +963,18 @@ def _preflight_shots(ws, shots, *, review=None) -> list[str]:
 def _review_targets(ws, args):
     """文字稿可离线试检，正式生成仍只接受剧本表。"""
     from pathlib import Path
-    from vomin.segments import split_design
+    from vomin.design_metadata import load_draft
     episode, sid = getattr(args, "episode", None), getattr(args, "shot", None)
+    metadata = getattr(args, "metadata", None)
+    if getattr(args, "script", None) and not getattr(args, "design", None):
+        sys.exit("--script 只能配合本地 --design 使用，在线预检总是读取同一行剧本")
+    if metadata is not None and not getattr(args, "design", None):
+        sys.exit("--metadata 只能配合本地 --design 使用，在线预检总是读取同一行元数据")
     if getattr(args, "design", None):
         if episode is None:
             sys.exit("--design 须同时指定 --episode")
         try:
-            shots = split_design(episode, Path(args.design).read_text(encoding="utf-8-sig"))
+            shots = load_draft(episode, args.design, metadata)
         except (OSError, ValueError) as exc:
             sys.exit(f"本地分镜读取失败：{exc}")
     else:
@@ -909,13 +1013,82 @@ def cmd_scene_review(args):
     print(f"本地 {REVIEWS} 已准备。核对原图后填写结论和依据，再运行 preflight。")
 
 
+def cmd_review(args):
+    """本地只读验收，--prepare 仅创建待填记录。"""
+    import json
+    from vomin import episode_review as review
+    ws = resolve_workspace(args.workspace)
+    try:
+        if args.script_only and (args.design or args.metadata):
+            raise ValueError("--script-only 不能同时传入分镜或元数据")
+        row = review.draft(ws, args.episode, script=args.script, design=args.design,
+                           metadata=args.metadata, script_only=args.script_only)
+        result = review.inspect(ws, row, prepare=args.prepare, script_only=args.script_only,
+                                limit=args.target)
+    except (OSError, ValueError, RecursionError) as exc:
+        if args.json:
+            print(json.dumps({"episode": args.episode, "passed": False,
+                              "errors": [str(exc)], "pending": {}}, ensure_ascii=False))
+            sys.exit(1)
+        sys.exit(f"文字复核失败：{exc}")
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print(review.summary(result))
+        print(result["path"])
+        for error in result["errors"]:
+            print(f"  ! {error}")
+        for key, reason in result["pending"].items():
+            print(f"  - {key} {reason}")
+        if result["passed"]:
+            print("文字复核通过。素材就绪情况另由 preflight 核实。")
+    if not result["passed"]:
+        sys.exit(1)
+
+
+def _require_episode_reviews(ws, shots, *, local=None):
+    """按整集核对本次任务来源，单段、批量和仅配音走同一路径。"""
+    from vomin import episode_review as review
+    from vomin.segments import split_design
+    from vomin.design_metadata import bind_metadata, FIELD
+    try:
+        limit = _video_model_cfg(ws)["max_seconds"]
+        # 提交前重读剧本表，不能用本地试稿替代线上版本。
+        rows = [local] if local is not None else ws.current_episodes()
+        for ep in sorted({s["episode"] for s in shots}):
+            matches = [r for r in rows if review.episode_number(r.get("episode")) == ep]
+            if len(matches) != 1:
+                raise ValueError(f"剧本表第{ep}集缺失或集号重复")
+            row = matches[0]
+            result = review.require(ws, row, limit=limit)
+            actual = split_design(ep, row[review.DESIGN])
+            bind_metadata(actual, row[FIELD])
+            expected = {s["shot_id"]: (s["prompt"], s["cut_at"]) for s in actual}
+            for s in shots:
+                if s["episode"] == ep and expected.get(s["shot_id"]) != (s["prompt"], s.get("cut_at")):
+                    raise ValueError(f"{s['shot_id']} 排队期间稿件有变，请重新核对")
+            print(review.summary(result))
+    except (ValueError, OSError, RuntimeError, RecursionError) as exc:
+        sys.exit(f"整集文字复核未通过：{exc}")
+
+
 def cmd_preflight(args):
+    from vomin.episode_review import draft
     ws = resolve_workspace(args.workspace)
     shots = _review_targets(ws, args)
     source = "本地试稿" if getattr(args, "design", None) else "剧本表"
     print(f"{source}分镜设计稿预检：{len(shots)} 段")
+    _print_edit_plan(shots)
     _guard_segment_length(shots, _video_model_cfg(ws))
     problems = _preflight_shots(ws, shots)
+    try:
+        local = None
+        if getattr(args, "design", None):
+            local = draft(ws, args.episode, design=args.design, metadata=getattr(args, "metadata", None),
+                          script=getattr(args, "script", None))
+        _require_episode_reviews(ws, shots, local=local)
+    except (OSError, ValueError, SystemExit) as exc:
+        problems.append(f"文字复核：{exc}")
     if problems:
         blocked = {p.partition(": ")[0] for p in problems}
         if blocked <= {s["shot_id"] for s in shots}:
@@ -928,7 +1101,7 @@ def cmd_preflight(args):
             print(f"  - {p}")
         print("\n预览可以继续，但禁止调用模型生成视频。")
         sys.exit(1)
-    print("✓ 时码、素材引用与所需空间复核记录有效。未进行自动识图或成片验收。")
+    print("✓ 时码、发声时窗、素材与空间复核检查通过。导演提示请人工复核，表演、接镜及光声仍需看片试听。")
 
 
 def cmd_generate(args):
@@ -951,11 +1124,9 @@ def cmd_generate(args):
             except ValueError as exc:
                 sys.exit(str(exc))
             lib = ws.load_assets_lib()
-            targets = [a for a in lib if a["name"] == target_id] or \
-                      [a for a in lib if target_id in a["name"]]
-            if not targets:
-                print(f"资产库中找不到: {target_id}")
-                sys.exit(1)
+            targets = [a for a in lib if a["name"] == target_id]
+            if len(targets) != 1:
+                sys.exit(f"须精确指定唯一资产，名称缺失或重复: {target_id}")
             for a in targets:
                 print(f"=== 生成资产: {a['name']}（{a['kind']}）===")
                 try:
@@ -965,6 +1136,7 @@ def cmd_generate(args):
 
         elif kind == "分镜段":
             shot = _segments(ws, shot_id=target_id)[0]
+            _require_episode_reviews(ws, [shot])
             if not args.tts_only:
                 problems = _preflight_shots(ws, [shot])
                 if problems:
@@ -974,6 +1146,7 @@ def cmd_generate(args):
                     sys.exit(1)
                 video_cfg = video_cfg or _video_model_cfg(ws)
                 _guard_segment_length([shot], video_cfg)
+                _require_episode_reviews(ws, [shot])
             print(f"=== 生成分镜: {target_id} ===")
             _generate_shot(ws, shot, tts_only=args.tts_only, video_cfg=video_cfg)
 
@@ -1009,6 +1182,11 @@ def cmd_generate(args):
             print("没有待生成的分镜")
             return
         print(f"批量生成: {len(pending)} 个分镜" + (" (仅TTS)" if args.tts_only else ""))
+        _require_episode_reviews(ws, pending)
+        if args.tts_only:
+            problems = _voice_preflight(ws, pending)
+            if problems:
+                sys.exit("已阻止配音：\n" + "\n".join(problems))
         if not args.tts_only:
             problems = _preflight_shots(ws, pending)
             if problems:
@@ -1019,6 +1197,7 @@ def cmd_generate(args):
             video_cfg = video_cfg or _video_model_cfg(ws)
             _guard_segment_length(pending, video_cfg)
         for shot in pending:
+            _require_episode_reviews(ws, [shot])
             print(f"\n=== {shot['shot_id']} ===")
             _generate_shot(ws, shot, tts_only=args.tts_only, video_cfg=video_cfg)
 
@@ -1050,6 +1229,10 @@ def cmd_push(args):
         return
 
     print("同步本地数据到飞书...")
+    try:
+        ws.feishu.push_episodes(ws, validate_only=True)
+    except Exception as exc:
+        sys.exit(f"同步前整集检查失败，未提交任何表：{exc}")
     print("\n[资产库]")
     try:
         ws.feishu.push_assets_lib(ws)
@@ -1058,7 +1241,14 @@ def cmd_push(args):
     print("\n[剧本设定]")
     ws.feishu.push_settings(ws)
     print("\n[剧本表]")
-    ws.feishu.push_episodes(ws)
+    expected = ws.feishu.push_episodes(ws)
+    if expected:
+        from vomin.episode_review import verify_readback
+        try:
+            verify_readback(expected, ws.feishu.pull_episodes(ws))
+        except Exception as exc:
+            sys.exit(f"剧本表已写入，但回读失败，请勿重复提交：{exc}")
+        print(f"  已回读核对 {len(expected)} 集文字字段")
     print("\n完成")
 
 
@@ -1162,6 +1352,15 @@ def cmd_write(args):
     else:
         data = _json.loads(raw)
 
+    if table == "音色库":
+        if not ws.feishu:
+            sys.exit("声音档案同步需要连接飞书音色库")
+        try:
+            ws.feishu.sync_voice_profiles(ws, data)
+        except Exception as exc:
+            sys.exit(f"声音档案同步未完成，请先回读音色库核对：{exc}")
+        return
+
     if isinstance(data, dict):
         data = [data]
 
@@ -1180,15 +1379,22 @@ def cmd_write(args):
                 if "file_path" in row:
                     row["file_path"] = ws.asset_file_path(row["file_path"])
 
+    if table == "剧本表" and not ws.feishu and ws.config.get("feishu", {}).get("app_token"):
+        sys.exit("无法连接已绑定的飞书项目，剧本表未写入")
     if table in ("剧本表", "资产库") and ws.feishu:
         push, pull = ((ws.feishu.push_episodes, ws.feishu.pull_episodes) if table == "剧本表"
                       else (ws.feishu.push_assets_lib, ws.feishu.pull_assets_lib))
         try:
-            push(ws, data)
+            expected = push(ws, data)
         except Exception as exc:
             sys.exit(f"{table}同步失败，请核对线上记录：{exc}")
         try:
-            pull(ws)
+            online = pull(ws)
+            if table == "剧本表":
+                from vomin.episode_review import verify_readback
+                verify_readback(expected, online)
+                for item in expected:
+                    print(f"  已回读核对第 {item['episode']} 集文字字段")
         except Exception as exc:
             sys.exit(f"{table}已写入，但回读失败，请勿重复提交：{exc}")
         return
@@ -1213,14 +1419,24 @@ def cmd_write(args):
     def _row_key(r):
         v = r.get(mk)
         if mk == "episode":
-            # 剧本表集数在飞书是文本字段，本地/入参可能是数字，统一成 "1" 再比对
-            try:
-                return str(int(float(v)))
-            except (TypeError, ValueError):
-                return str(v) if v not in (None, "") else None
+            value = str(v).strip().removesuffix(".0")
+            return str(int(value)) if value.isdecimal() else None
         return v
 
     existing_map = {_row_key(r): r for r in existing if r.get(mk)}
+    if table == "剧本表":
+        from vomin.episode_review import validate_change
+        seen = set()
+        for row in data:
+            key = _row_key(row)
+            if (not key or not key.isdecimal() or int(key) < 1 or key in seen
+                    or sum(_row_key(r) == key for r in existing) > 1):
+                sys.exit(f"集号无效或重复：{key}")
+            seen.add(key)
+            try:
+                validate_change(ws, existing_map.get(key, {}), row)
+            except (OSError, ValueError, RecursionError) as exc:
+                sys.exit(f"剧本表未写入：{exc}")
 
     updated, created = 0, 0
     for row in data:
@@ -1263,6 +1479,7 @@ def cmd_read(args):
 
     loaders = {
         "剧本设定": ws.load_settings,
+        "音色库": ws.load_voices,
         "生图工作台": ws.load_workbench, "素材库": ws.load_assets,
         "剧本表": ws.load_episodes, "资产库": ws.load_assets_lib,
         "小说表": lambda: ws.load_json("novels.json"),
@@ -1309,7 +1526,7 @@ def cmd_read(args):
 
 
 def cmd_expand(args):
-    from vomin.workspace import Workspace
+    from vomin.video_prompt import select_video_style
     ws = resolve_workspace(args.workspace)
     targets = _review_targets(ws, args)
 
@@ -1328,22 +1545,32 @@ def cmd_expand(args):
 
     for s in targets:
         template = s.get("prompt", "")
-        expanded, ref_imgs, chars, scenes, ref_vids = ws.expand_prompt(template)
+        ref_audio = []
+        expanded, ref_imgs, chars, scenes, ref_vids = ws.expand_prompt(template, audio_out=ref_audio)
         if global_prompt_raw:
-            global_expanded, global_extra_refs, _, _, global_extra_vids = ws.expand_prompt(global_prompt_raw)
-            full_prompt = f"{expanded}，{global_expanded}"
+            global_expanded, global_extra_refs, _, _, global_extra_vids = ws.expand_prompt(
+                global_prompt_raw, audio_out=ref_audio)
             ref_imgs = list(ref_imgs) + [r for r in global_extra_refs if r not in ref_imgs]
             ref_vids = list(ref_vids) + [r for r in global_extra_vids if r not in ref_vids]
-        else:
-            full_prompt = expanded
+        try:
+            full_prompt = _model_prompt(expanded, global_expanded if global_prompt_raw else "")
+        except ValueError as exc:
+            sys.exit(f"{s['shot_id']} 无法展开：{exc}")
         all_refs = list(ref_imgs) + [g for g in global_refs if g not in ref_imgs]
         print(f"=== {s['shot_id']} ===")
+        for issue in s.get("metadata_issues", []):
+            print(f"  待复核：{issue}")
+        if global_prompt_raw:
+            _, omitted = select_video_style(expanded, global_expanded)
+            if omitted:
+                print("  本段摄影要求优先，未合入全局标签：" + "、".join(omitted))
         print(f"  模板:     {template}")
         print(f"  最终提示词: {full_prompt}")
         print(f"  角色:     {', '.join(chars) if chars else '(无)'}")
         print(f"  场景:     {', '.join(scenes) if scenes else '(无)'}")
         print(f"  参考图:   {', '.join(ws.rel(p) for p in all_refs) if all_refs else '(无)'}")
         print(f"  参考视频: {', '.join(ws.rel(p) for p in ref_vids) if ref_vids else '(无)'}")
+        print(f"  参考音频: {', '.join(ws.rel(p) for p in ref_audio) if ref_audio else '(无)'}")
         print()
 
 
@@ -1357,6 +1584,12 @@ def cmd_migrate_schema(args):
         print("未配置飞书（缺少 app_token 或 FEISHU_APP_ID/SECRET 凭据），无法迁移")
         sys.exit(1)
 
+    if args.metadata_only:
+        try:
+            ws.feishu.ensure_design_metadata(ws, dry_run=args.dry_run)
+        except (OSError, ValueError, RuntimeError) as exc:
+            sys.exit(f"分镜元数据字段核对失败：{exc}")
+        return
     plan = ws.feishu.plan_schema_migration()
     existing_tables = plan["table_ids"]
     missing_tables = [x for x in ws.feishu.EXPECTED_TABLES if x not in existing_tables]
@@ -1411,8 +1644,10 @@ def cmd_migrate_schema(args):
 
 
 def main():
+    from vomin import voice_cli
     parser = argparse.ArgumentParser(description="Vomin Studio — AI 短剧制作流水线")
     sub = parser.add_subparsers(dest="command", required=True)
+    voice_cli.register(sub)
 
     p_init = sub.add_parser("init", help="初始化 workspace（创建新飞书表格）")
     p_init.add_argument("workspace", nargs="?", default=None,
@@ -1436,6 +1671,25 @@ def main():
     p_gen.add_argument("--tts-only", action="store_true", help="分镜只生成配音，不生成视频（省钱）")
 
     p_pre = sub.add_parser("preflight", help="只读检查时码、资产和空间复核记录")
+    p_art = sub.add_parser("asset-preflight", help="只读预览资产生图请求和美术复核状态")
+    p_art.add_argument("workspace")
+    pick = p_art.add_mutually_exclusive_group(required=True)
+    pick.add_argument("--name", help="精确资产名")
+    pick.add_argument("--episode", type=int, help="核对逐集资产清单与剧本")
+    p_art.add_argument("--local", action="store_true", help="显式使用本地缓存，不能授权生成")
+    p_art.add_argument("--json", action="store_true")
+    p_art.add_argument("--require-images", action="store_true", help="同时要求已有成图且验收通过")
+    p_pre.add_argument("--script", help="本地试稿对应剧本，默认取分镜同目录的 script.md")
+    p_review = sub.add_parser("review", help="核对整集文字稿与逐项复核进度，不调用生成或写飞书")
+    p_review.add_argument("workspace")
+    p_review.add_argument("--episode", type=int, required=True)
+    p_review.add_argument("--prepare", action="store_true", help="为新增或失效内容创建待核项")
+    p_review.add_argument("--script-only", action="store_true", help="仅编剧阶段，无法代替分镜验收")
+    p_review.add_argument("--script", help="默认 drafts/epNN/script.md")
+    p_review.add_argument("--design", help="默认 drafts/epNN/design.txt")
+    p_review.add_argument("--metadata", help="默认与分镜同名的 .metadata.json")
+    p_review.add_argument("--target", type=int, choices=(15, 30), help="离线核对单段时长上限")
+    p_review.add_argument("--json", action="store_true")
     p_scene = sub.add_parser("scene-review", help="为新增或变更的场景、分镜准备本地待核记录")
     p_scene.add_argument("--link", help="仅准备指定场景关系的原图复核")
     p_push = sub.add_parser("push", help="同步资产库、剧本设定和剧本表到飞书")
@@ -1452,11 +1706,12 @@ def main():
         subparser.add_argument("workspace", help="workspace 目录路径")
         subparser.add_argument("--episode", type=int, help="限定集号")
         subparser.add_argument("--shot", help="限定段号，如 ep01_p01")
+        subparser.add_argument("--metadata", help="本地分镜元数据文件，默认查找设计稿同名 .metadata.json")
         subparser.add_argument("--design", help="本地试稿路径，配合 --episode，不写飞书")
 
     p_write = sub.add_parser("write", help="写入数据到指定表（JSON upsert）")
     p_write.add_argument("workspace", help="workspace 目录路径")
-    p_write.add_argument("--table", required=True, help="目标表名（资产库/剧本设定/剧本表/生图工作台/素材库）")
+    p_write.add_argument("--table", required=True, help="目标表名（资产库/音色库/剧本设定/剧本表/生图工作台/素材库）")
     p_write.add_argument("--data", required=True, help="JSON 数据字符串，或 @文件路径")
 
     p_setpath = sub.add_parser("set-path", help="把当前本地 workspace 路径写回飞书系统设置")
@@ -1471,7 +1726,7 @@ def main():
 
     p_read = sub.add_parser("read", help="读取指定表数据并输出 JSON")
     p_read.add_argument("workspace", help="workspace 目录路径")
-    p_read.add_argument("--table", required=True, help="表名（资产库/剧本设定/剧本表/生图工作台/素材库）")
+    p_read.add_argument("--table", required=True, help="表名（资产库/音色库/剧本设定/剧本表/生图工作台/素材库）")
     p_read.add_argument("--episode", type=int, default=None,
                         help="仅剧本表：只读指定集（拆分镜时禁止无过滤读全量剧集）")
     p_read.add_argument("--context", type=int, default=0,
@@ -1482,12 +1737,15 @@ def main():
     p_mig = sub.add_parser("migrate-schema",
                            help="存量飞书表迁移：剧集表→剧本表，补小说字段与资产字段")
     p_mig.add_argument("workspace", help="workspace 目录路径或飞书 URL")
+    p_mig.add_argument("--metadata-only", action="store_true", help="只增加并回读剧本表的分镜元数据文本字段")
     p_mig.add_argument("--dry-run", action="store_true", help="只读：打印迁移计划，不执行写入")
 
     args = parser.parse_args()
+    if args.command == "voice":
+        return voice_cli.run(args, resolve_workspace, _video_model_cfg)
     {"init": cmd_init, "init-from-url": cmd_init_from_url,
      "status": cmd_status, "generate": cmd_generate, "preflight": cmd_preflight,
-     "scene-review": cmd_scene_review,
+     "asset-preflight": cmd_asset_preflight, "scene-review": cmd_scene_review, "review": cmd_review,
      "workbench": cmd_workbench,
      "push": cmd_push, "pull": cmd_pull, "expand": cmd_expand,
      "write": cmd_write, "read": cmd_read,

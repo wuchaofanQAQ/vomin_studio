@@ -92,6 +92,51 @@ class SkillChecks(unittest.TestCase):
                 self.assertEqual(timing.returncode, expected, timing.stdout + timing.stderr)
                 self.assertEqual(json.loads(structural.stdout)["shots"], 3)
 
+    def test_reference_outfit_notes_are_advisory_and_scoped_to_appearance(self):
+        example = (DIRECTOR / "references/segment-example.md").read_text(encoding="utf-8")
+        text = re.search(r"````text\n(.+?)\n````", example, re.S)[1]
+        anchor = "【陈诚】外貌设定：{资产库：陈诚}"
+        self.assertIn(anchor + "，声音设定：", text)
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "sample.txt"
+            for note, warns in [
+                ("", False), ("（左袖已淋湿）", False),
+                ("（图仅取五官。本集穿宽松黑短裤、黑色人字拖）", True),
+                ("(白色短袖，牛仔裤)", True),
+            ]:
+                with self.subTest(note=note):
+                    sample = text.replace(anchor, anchor + note).replace("声音设定：", "声音设定：（短发）")
+                    sample = sample.replace("主场景。", "主场景。衣架上挂着西装。")
+                    path.write_text(sample, encoding="utf-8")
+                    result = run_check(DIRECTOR / "scripts/check_segment_prompt.py", path, "--json")
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    notes = json.loads(result.stdout)["notes"]
+                    self.assertEqual(sum("造型括注" in n for n in notes), int(warns))
+                    self.assertEqual(path.read_text(encoding="utf-8"), sample)
+
+    def test_grid_and_edit_handles_agree_in_both_director_commands(self):
+        example = (DIRECTOR / "references/segment-example.md").read_text(encoding="utf-8")
+        text = re.search(r"````text\n(.+?)\n````", example, re.S)[1]
+        self.assertNotIn("剪辑余量", text)
+        # 旧式标记仍能迁移，正式示例已只含模型提示词。
+        text = text.replace("视线始终落在门口", "[6.5s-7s] 留作剪辑余量，视线始终落在门口")
+        self.assertIn("[6.5s-7s]", text)
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "sample.txt"
+            for sample, cut, expected in [
+                (text, "6.5", None),
+                (text, "7", "计划成片"),
+                (text.replace("7s]", "7.5s]"), "6.5", "整数秒"),
+                (text.replace("[4.5s-6s]", "[4.5s-6.3s]"), "6.5", "发声时窗"),
+                (text.replace("2s-4.5s", "2s-4.3s"), "6.5", "0.5 秒"),
+            ]:
+                path.write_text(sample, encoding="utf-8")
+                for script in ("check_segment_prompt.py", "review_timing.py"):
+                    with self.subTest(script=script, expected=expected):
+                        result = run_check(DIRECTOR / "scripts" / script, path, "--cut-total", cut)
+                        self.assertEqual(result.returncode, int(bool(expected)), result.stdout + result.stderr)
+                        self.assertIn(expected or "6.5", result.stdout)
+
     def test_excerpt_checks_dialogue_but_is_not_a_complete_episode(self):
         script = WRITER / "scripts/check_script.py"
         first = """预估时长：约 8 秒｜1 场
