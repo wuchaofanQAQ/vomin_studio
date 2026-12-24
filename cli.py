@@ -387,6 +387,11 @@ def cmd_asset_preflight(args):
         for plan in result["assets"]:
             print(f"【{plan['name']}】{plan['ratio']}  原图{plan['image']}")
             print("随图参考", plan["references"], "仅核对", plan["check_only"])
+            if "display" in plan:
+                spec = plan["display"]
+                print(f"  {spec['category']} · {spec['background']} · {len(spec['views'])} 个展示区")
+            if "art_review" in plan:
+                print("  道具美术复核", *plan["art_review"].values())
             print(plan["prompt"])
         for error in result["errors"]:
             print("  !", error)
@@ -1676,6 +1681,7 @@ def main():
     pick = p_art.add_mutually_exclusive_group(required=True)
     pick.add_argument("--name", help="精确资产名")
     pick.add_argument("--episode", type=int, help="核对逐集资产清单与剧本")
+    p_art.add_argument("--prompt-file", help="与 --name 配合，逐字比对拟提交给外部生图工具的文本")
     p_art.add_argument("--local", action="store_true", help="显式使用本地缓存，不能授权生成")
     p_art.add_argument("--json", action="store_true")
     p_art.add_argument("--require-images", action="store_true", help="同时要求已有成图且验收通过")

@@ -198,7 +198,7 @@ B0a 定稿后、拆分镜之前运行。联合制稿使用本次定稿，旧集�
    python cli.py write $WS --table 资产库 --data @assets_new.json
    # 每行必须带 kind（角色/场景/道具），CLI 按 kind 落 类型 字段
    ```
-5. 资产图**懒加载出图**：待 B1 确定本集实际依赖后，调用 `drama-asset-generation` 按类型套版式（角色四视角 / 场景四视角资料图 / 道具双视角），只为本集用到的资产生成（花预算，清单须列对象与预估花费）。逐张过验收清单；场景图出完还须过 `drama-asset-extraction/references/scene-consistency.md` 的**一致性检查**，硬指标不过不得进入视频生成
+5. 资产图**懒加载出图**：待 B1 确定本集实际依赖后，调用 `drama-asset-generation` 按类型套版式（角色四视角 / 场景四视角资料图 / 道具按剧情选面和状态），只为本集用到的资产生成（花预算，清单须列对象与预估花费）。逐张过验收清单；场景图出完还须过 `drama-asset-extraction/references/scene-consistency.md` 的**一致性检查**，硬指标不过不得进入视频生成
 6. 旧 skill `script-to-scene-assets` / `novel-to-character-assets` 已并入本 skill，不再单独调用
 
 ### B0b 美术复核和出图前检查

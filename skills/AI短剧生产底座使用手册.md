@@ -5,7 +5,7 @@
 ## 一、从剧本到视频
 
 1. `drama-initializer` 从现有文本整理剧本设定与核心资产。
-2. `drama-asset-generation` 生成参考图。角色为 9:16 竖图，场景为 22:9 资料板，道具为 16:9 双视角图。
+2. `drama-asset-generation` 生成参考图。角色为 9:16 竖图，场景为 22:9 资料板，道具为 16:9 分视角或多状态图。
 3. `novel-to-drama` 逐集写常规剧本，包含场头、人物、△ 动作、台词、音效和屏幕文字。已有成品剧本可以直接使用。
 4. `drama-asset-extraction` 按本集初版剧本和对应章节核对资产库，复用已有资产，缺图交给资产生图。
 5. [drama-voice-generation](drama-voice-generation/SKILL.md) 按需制作角色样音，试听选定后回填音色库。没有样音时分镜可用文字底色。
@@ -46,7 +46,7 @@ harness 先通读剧本、产出初始化草案给你确认，**确认后才会�
 | 初始化（设定/角色） | "剧本初始化 / 导入剧本 / 导入小说" | drama-initializer |
 | 小说章节转剧本 | "小说转剧本 / 把这章改成剧本" | novel-to-drama |
 | 逐集资产提取 | 抽资产、核对本集涉及资产、补角色描述 | drama-asset-extraction |
-| 资产生图 | 资产图提示词、出角色图、四视角、场景资料板、道具双视角 | drama-asset-generation |
+| 资产生图 | 资产图提示词、出角色图、四视角、场景资料板、道具选面与状态 | drama-asset-generation |
 | 角色样音 | 角色试音、试听对比、选定并回填音色库、绑定参考音频 | drama-voice-generation |
 | 分镜设计与自检 | 剧本转提示词、分段、拆分镜、视频提示词、节奏复核 | drama-director-design |
 
@@ -193,7 +193,7 @@ python3 skills/drama-director-design/scripts/review_timing.py "$EP/design.txt" -
 
 ## 九、参考图与声音
 
-角色、场景与道具按名称从资产库读取。角色四视角图锁定身份和造型，场景资料板锁定空间，绿幕或白底仅用于道具展示。具体版式见[资产生图](drama-asset-generation/SKILL.md)。分镜里的对白和画外音保留时窗与说话人，是否另配音取决于项目设置。
+角色、场景与道具按名称从资产库读取。角色四视角图锁定身份和造型，场景资料板锁定空间，道具按用途选择展示面与背景，只有明确要求抠像时才用绿幕。具体版式见[资产生图](drama-asset-generation/SKILL.md)。分镜里的对白和画外音保留时窗与说话人，是否另配音取决于项目设置。
 
 ---
 

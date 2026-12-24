@@ -189,7 +189,21 @@ def asset_plan(ws, row, library, *, cache=None):
             else:
                 notes.append(f"{edge['relation']}参考【{source}】。{edge['purpose']}")
     ap = template()
-    prompt = ap.build(kind, desc)
+    art = (info or {}).get("prop_art")
+    display = {}
+    if kind == "道具":
+        spec = ap.prop_spec(desc, name, art)
+        display["display"] = spec
+        if info and art is None and not row.get("file_path"):
+            blockers.append(f"【{name}】出图前须登记 prop_art 美术依据")
+        if art is not None:
+            for field, label in (("identity", "人物身份"), ("story", "剧情用途"), ("details", "可见设计")):
+                if not _text(art.get(field)):
+                    blockers.append(f"【{name}】道具美术缺少{label}")
+            if _text(art.get("details")):
+                notes.append("美术细节：" + art["details"])
+            display["art_review"] = {k: art.get(k, "") for k in ("identity", "story")}
+    prompt = ap.build(kind, desc, name=name, prop=art)
     style = _style(ws, kind)
     if style and style not in prompt:
         notes.append("画风：" + style)
@@ -214,9 +228,10 @@ def asset_plan(ws, row, library, *, cache=None):
         _, digest = _image(ws, {"name": rel, "file_path": rel}, cache)
         fingerprints[rel] = digest
     expanded, *_ = ws.expand_prompt(desc, skip_self=("资产库", name))
-    blockers.extend(ap.check_row(kind, {"name": name, "description": expanded.strip(), "gen_prompt": text}))
+    blockers.extend(ap.check_row(kind, {"name": name, "description": expanded.strip(),
+                                        "prop_art": art, "gen_prompt": text}))
     return dict(name=name, kind=kind, prompt=text, references=refs, check_only=checks,
-                ratio=ap.RATIO[kind], blockers=blockers, fingerprints=fingerprints)
+                ratio=ap.RATIO[kind], blockers=blockers, fingerprints=fingerprints, **display)
 
 def inspect_asset(ws, row, library, *, cache=None):
     """给图像版本和视觉证据单独留状态。缺成图不妨碍查看待生成请求。"""
@@ -234,6 +249,12 @@ def inspect_asset(ws, row, library, *, cache=None):
         review = _obj(ws, REVIEWS).get(name, {})
         if (isinstance(review, dict) and review.get("version") == version
                 and review.get("result") in ("通过", "冲突") and _text(review.get("note"))):
+            if "art_review" in plan and review["result"] == "通过":
+                evidence = review.get("prop_review", {})
+                if not isinstance(evidence, dict) or not all(
+                        _text(evidence.get(k)) for k in ("views", "background", "story")):
+                    plan.update(image="待核", evidence="缺道具视角、底色或剧情美术验收依据")
+                    return plan
             plan.update(image=review["result"], evidence=review["note"])
         else:
             plan["image"] = "待核"
@@ -323,6 +344,9 @@ def shot_art_errors(ws, shot, cache):
 
 
 def preview(ws, args):
+    submitted = getattr(args, "prompt_file", None)
+    if submitted and not args.name:
+        raise ValueError("--prompt-file 须配合单个 --name")
     if args.local:
         ws.feishu = None
         episodes = ws.load_json("episodes.json") if args.episode else []
@@ -337,6 +361,10 @@ def preview(ws, args):
     for name in names:
         try:
             p = inspect_asset(ws, _one(library, name), library, cache=cache)
+            if submitted:
+                actual = Path(submitted).read_text(encoding="utf-8-sig").strip()
+                if actual != p["prompt"].strip():
+                    p["blockers"].append(f"【{name}】提交文本与预检稿不同，请核对视角、背景和美术要求，不得二次套模板")
             plans.append(p)
             errors.extend(p["blockers"])
             if args.require_images and p["image"] != "通过":

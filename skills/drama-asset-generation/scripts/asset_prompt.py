@@ -30,12 +30,7 @@ TEMPLATES = {
         "右侧剩余约 30% 从上到下依次排布同一空间的前、后、左、右四个机位小图。"
         "各视角的空间布局与光源位置一致。主次清晰，电影级光影设计，真实细腻，画面干净，无人，画面内无任何文字。"
     ),
-    "道具": (
-        "道具：{desc}\n"
-        "要求：道具双视角图。左侧为道具的正偏侧视角，看清体积与厚度。右侧为俯视图，"
-        "从正上方垂直向下看清顶部轮廓与结构。两侧为同一件道具，形状、材质与细节一致。"
-        "使用{bg}，仅展示道具，无人物、手或支架，画面内无任何文字。电影级写实质感，材质真实，{wear}。"
-    ),
+    "道具": "道具：{desc}\n{layout}",
     "特效": (
         "特效：{desc}\n"
         "要求：仙侠电影特效，纹路清晰，特效流动自然。单图呈现同一瞬间的完整形态，"
@@ -52,44 +47,127 @@ ALIAS = {"角色": "角色", "character": "角色", "R": "角色", "r": "角色"
 CHECKS = {
     "角色": {"key": "appearance", "markers": [RATIO["角色"], "近景正视图", "近景侧视图", "全身正视图", "全身背视图", "浅净背景", "无任何文字"]},
     "场景": {"key": "description", "markers": ["70%", "前、后、左、右", "无任何文字"]},
-    "道具": {"key": "description", "markers": ["正偏侧", "右侧为俯视图", "无任何文字"]},
+    "道具": {"key": "description", "markers": ["无任何文字"]},
     "特效": {"key": "description", "markers": ["仙侠电影特效", "纹路清晰", "流动自然", "纯色背景"]},
 }
 
 FILES = {"角色": "characters.json", "场景": "scenes.json", "道具": "props.json"}
 
 
-# 浅色道具词表：命中则用纯绿幕，否则纯白（白底会把浅色道具吃掉）
-LIGHT_TOKENS = ("白色", "米白", "奶白", "乳白", "象牙", "浅色", "浅灰", "浅蓝", "浅粉",
-                "浅黄", "浅绿", "银", "透明", "玻璃", "雪白", "淡", "发光")
+# 自动分类优先看资产本名，避免把“装手机的双肩包”误当手机。
+CATEGORIES = {
+    "床品": r"床品|床单|四件套|被套|枕套",
+    "行李箱": r"行李箱|拉杆箱|旅行箱",
+    "背包": r"背包|书包|双肩包",
+    "杯具": r"水杯|玻璃杯|咖啡杯|马克杯|茶杯|瓷杯|杯子",
+    "鞋履": r"拖鞋|皮鞋|运动鞋|球鞋|凉鞋|布鞋",
+    "手机": r"手机(?!壳|架|袋|包|贴膜|支架|充电|挂绳|贴纸)|智能电话",
+}
+BACKGROUNDS = ("浅灰色", "中性灰", "米白色", "纯白", "纯绿幕")
+VIEWS = {
+    "手机": (
+        "正面正视图，屏幕平行于画面，边框、听筒和贴膜边缘完整可辨",
+        "背面正视图，完整露出后盖、摄像头、闪光灯和壳体开孔",
+        "侧面正视图，准确表现机身厚度、按键、壳沿和镜头凸起",
+    ),
+    "床品": (
+        "铺床全貌，斜俯视铺开的床面与自然下垂的床单边缘，主体占画幅约六成，只用素净床面承托",
+        "折叠状态，斜侧展示叠好的整套布料、布边和不同层次",
+        "面料近摄，放大同一块布的织纹、压线、包边与图案细节",
+    ),
+    "行李箱": (
+        "正面正视图，完整展示箱体面板与包角",
+        "背面正视图，看清拉杆、握柄和箱轮",
+        "侧面正视图，看清厚度、合缝与轮距",
+    ),
+    "背包": (
+        "正面正视图，展示前袋与拉链",
+        "背面正视图，露出两条肩带和上下固定点",
+        "侧面正视图，展示侧袋与装填厚度",
+    ),
+    "杯具": (
+        "正偏侧视图，略高于杯沿，完整展示杯壁、杯底和实际液面，有把时让握把轮廓与杯壁分开",
+        "垂直俯视图，从杯口正上方看清口沿厚度和外部轮廓，保持杯体朝向一致",
+    ),
+    "鞋履": (
+        "正偏侧视图，展示鞋面、鞋跟和鞋底厚度",
+        "垂直俯视图，展示鞋口、鞋头和左右脚轮廓",
+    ),
+    "正反侧": ("正面正视图，看清正面结构", "背面正视图，完整展示背面结构", "侧面正视图，交代厚度与连接处"),
+    "通用": ("正偏侧视图，看清体积和厚度", "垂直俯视图，看清顶部轮廓与结构"),
+}
 
 
-WEAR_RE = re.compile(r"(?<!无)(?<!没有)(磨损|划痕|折痕|水垢|旧|破|锈|脏|陈旧|裂|掉漆|褪色)")
+def prop_category(desc, name=""):
+    if name.endswith("手机"):
+        return "手机"
+    for subject in (name, desc):
+        for category, pattern in CATEGORIES.items():
+            if re.search(pattern, subject):
+                return category
+    return "正反侧" if re.search("背面|正反面|后盖|双面", desc) else "通用"
 
 
-DARK_STRIP = ("深灰玻璃", "深灰", "深色", "深蓝", "黑色", "磨砂玻璃", "玻璃背板",
-              "玻璃反光", "黑", "暗")
+def pick_background(desc: str, category=None) -> str:
+    """摄影参考默认无彩色溢光。透明壳、镜头、浅色装饰都不触发抠像。"""
+    category = category or prop_category(desc)
+    if category == "手机":
+        return "浅灰色背景"
+    if category == "床品":
+        return "中性灰背景" if re.search(r"(纯白|米白|奶白)(色)?(床品|床单|四件套)", desc) else "米白色背景"
+    if category in ("行李箱", "背包"):
+        return "浅灰色背景"
+    if category == "杯具" or re.search(r"透明|半透|玻璃|水晶|银色|反光|发光", desc):
+        return "中性灰背景"
+    if re.search(r"白色|米白|浅色|浅灰|浅粉|淡粉|奶白|象牙白", desc):
+        return "中性灰背景"
+    return "纯白背景"
 
 
-def pick_background(desc: str) -> str:
-    """深色系道具即使提到「玻璃/灰」也用纯白；只有真正浅色/透明的才用绿幕。"""
-    d = desc
-    for w in DARK_STRIP:
-        d = d.replace(w, "")
-    return "纯绿幕背景" if any(tok in d for tok in LIGHT_TOKENS) else "纯白背景"
+def prop_spec(desc, name="", options=None):
+    options = {} if options is None else options
+    if not isinstance(options, dict):
+        raise ValueError("道具美术方案应为对象")
+    category = options.get("category") or prop_category(desc, name)
+    if not isinstance(category, str) or category not in VIEWS:
+        raise ValueError(f"未知道具类别：{category}")
+    if name.endswith("手机") and category != "手机":
+        raise ValueError("手机须使用正面、背面和侧面三视图")
+    purpose = options.get("purpose", "参考")
+    if purpose not in ("参考", "抠像"):
+        raise ValueError("道具用途仅支持参考或抠像")
+    bg = options.get("background") or ("纯绿幕" if purpose == "抠像" else
+                                        pick_background(desc, category).removesuffix("背景"))
+    if bg not in BACKGROUNDS or (bg == "纯绿幕") != (purpose == "抠像"):
+        raise ValueError("纯绿幕仅用于明确指定的抠像任务，摄影参考请选择单一中性背景")
+    if bg == "纯绿幕" and re.search(r"绿色|草绿|墨绿|浅绿|翠绿|青绿|深绿|橄榄绿|绿壳|绿底",
+                                  name + desc + str(options.get("details", ""))):
+        raise ValueError("绿色主体不适合绿幕抠像，请换用中性背景")
+    return {"category": category, "purpose": purpose, "background": bg + "背景",
+            "views": list(VIEWS[category])}
 
 
-def pick_wear(desc: str) -> str:
-    """描述里写了磨损/旧化才保留痕迹，否则默认光洁无划痕。"""
-    if WEAR_RE.search(desc):
-        return "保留描述中的使用痕迹与磨损"
-    return "表面完好，无划痕、无破损，材质细节清晰"
+def prop_layout(spec):
+    views = spec["views"]
+    if spec["category"] == "床品":
+        positions = ("左侧", "右上", "右下")
+        common = "同一套床品分状态展示，颜色、花纹尺度和包边连续。只见床品和必要承托面，无房间陈设。"
+    else:
+        positions = ("左侧", "中间", "右侧") if len(views) == 3 else ("左侧", "右侧")
+        common = "各区展示同一件或同一套道具，保持真实比例，颜色与部件位置一致，轮廓互不遮挡。"
+    layout = "。".join(pos + "为" + view for pos, view in zip(positions, views))
+    return (f"要求：16:9 横幅，一张图内分{len(views)}区。{layout}。{common}"
+            f"使用{spec['background']}，柔和中性棚光，轮廓清楚，真实摄影质感。"
+            "无人物、人手、支架、标注、品牌标志或水印，画面内无任何文字。")
 
 
-def build(kind: str, desc: str) -> str:
+def build(kind: str, desc: str, *, name="", prop=None) -> str:
     desc = desc.strip()
     if kind == "道具":
-        return TEMPLATES["道具"].format(desc=desc, bg=pick_background(desc), wear=pick_wear(desc))
+        spec = prop_spec(desc, name, prop)
+        if spec["category"] == "床品":
+            desc = "整套规格以此为准，叠放说明只用于右上格。" + desc
+        return TEMPLATES[kind].format(desc=desc, layout=prop_layout(spec))
     return TEMPLATES[kind].format(desc=desc, ratio=RATIO[kind])
 
 
@@ -108,16 +186,24 @@ def check_row(kind: str, row: dict) -> list[str]:
         if m not in prompt:
             errs.append(f"{who} 提示词缺版式要素「{m}」")
     if kind == "道具":
-        has_green = "纯绿幕背景" in prompt
-        has_white = "纯白背景" in prompt
-        if has_green and has_white:
-            errs.append(f"{who} 背景只能二选一，提示词里同时出现绿幕和白底")
-        elif not has_green and not has_white:
-            errs.append(f"{who} 道具提示词缺「纯绿幕背景」或「纯白背景」")
-        else:
-            want = pick_background(desc)
-            if (want == "纯绿幕背景") != has_green:
-                errs.append(f"{who} 背景选错：浅色道具必须纯绿幕，其余用纯白（当前应为{want}）")
+        try:
+            spec = prop_spec(desc, name, row.get("prop_art"))
+        except ValueError as exc:
+            return [f"{who} {exc}"]
+        layout = prop_layout(spec)
+        if not prompt.endswith(layout) or prompt.count("要求：") != 1:
+            errs.append(f"{who} 版式与选定的{spec['category']}视角不符，请核对各展示面")
+        bg = spec["background"]
+        found = re.findall(r"纯绿幕(?:背景)?|绿幕(?:背景)?|绿底|绿色?背景|背景(?:为|用|使用)?纯?绿色|"
+                           r"纯白背景|米白色背景|浅灰色背景|中性灰背景", prompt)
+        if found != [bg]:
+            errs.append(f"{who} 背景冲突或缺失，预期仅有{bg}")
+        if len(spec["views"]) == 3 and re.search(r"双视角|仅两个(?:独立拍摄)?视角|只(?:有|画)两格", prompt):
+            errs.append(f"{who} 旧双视角指令与三分区版式冲突")
+        if spec["category"] == "手机" and re.search(r"均露出正面|只(?:拍|展示|露出)正面|不(?:展示|拍|出现)背面|两个视角均", prompt):
+            errs.append(f"{who} 手机须完整提供正面、背面和侧面")
+        if spec["category"] == "床品" and re.search(r"只(?:展示|拍|保留)折叠|不(?:能|可|要)?(?:铺开|展开|铺床)|保持同一摞", prompt):
+            errs.append(f"{who} 床品条件与铺床展示冲突")
     if desc and desc not in prompt:
         errs.append(f"{who} 提示词没有带入资产描述（描述可能改了，重新 build）")
     return errs
@@ -130,6 +216,9 @@ def main() -> int:
     b = sub.add_parser("build")
     b.add_argument("--type", required=True)
     b.add_argument("--desc", required=True)
+    b.add_argument("--category", choices=VIEWS, help="道具类别，省略时自动识别")
+    b.add_argument("--background", choices=BACKGROUNDS)
+    b.add_argument("--purpose", choices=("参考", "抠像"), default="参考")
 
     c = sub.add_parser("check")
     c.add_argument("--library", required=True)
@@ -145,13 +234,25 @@ def main() -> int:
         if not args.desc.strip():
             print("描述不能为空", file=sys.stderr)
             return 1
-        print(build(kind, args.desc))
+        opts = dict(category=args.category, background=args.background, purpose=args.purpose)
+        try:
+            prompt = build(kind, args.desc, prop=opts)
+        except ValueError as exc:
+            print(exc, file=sys.stderr)
+            return 1
+        problems = check_row(kind, {"description": args.desc, "gen_prompt": prompt, "prop_art": opts})
+        if problems:
+            print(*problems, sep="\n", file=sys.stderr)
+            return 1
+        print(prompt)
         return 0
 
     base = Path(args.library)
     errors: list[str] = []
     counts = dict.fromkeys(TEMPLATES, 0)
     unified = (base / "assets_lib.json").is_file()
+    art_path = base / "asset_design.json"
+    art = json.loads(art_path.read_text(encoding="utf-8-sig")).get("assets", {}) if art_path.is_file() else {}
     files = [("资产库", "assets_lib.json")] if unified else FILES.items()
     if not unified and not any((base / f).is_file() for f in FILES.values()):
         errors.append(f"{base} 未找到资产库文件")
@@ -183,7 +284,17 @@ def main() -> int:
                 if not desc:
                     errors.append(f"{kind}【{row.get('name', '?')}】缺描述，无法拼出图提示词")
                     continue
-                row = {**row, "gen_prompt": build(kind, desc)}
+                name = row.get("name", "")
+                info = art.get(name, {})
+                opts = info.get("prop_art")
+                try:
+                    prompt = build(kind, desc, name=name, prop=opts)
+                    if kind == "道具":
+                        prompt = "\n".join([info.get("requirements", ""), (opts or {}).get("details", ""), prompt])
+                    row = {**row, "prop_art": opts, "gen_prompt": prompt}
+                except ValueError as exc:
+                    errors.append(f"【{name}】{exc}")
+                    continue
             errors.extend(check_row(kind, row))
 
     ok = not errors

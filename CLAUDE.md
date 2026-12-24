@@ -42,7 +42,7 @@ python cli.py workbench <WS>
 | ai-drama-harness | `skills/ai-drama-harness/SKILL.md` | 飞书链接+上传剧本、剧本初始化 |
 | drama-initializer | `skills/drama-initializer/SKILL.md` | 剧本初始化、导入剧本、导入小说、上传剧本 |
 | novel-to-drama | `skills/novel-to-drama/SKILL.md` | 小说转剧本、转化小说章节、改编小说 |
-| drama-asset-generation | `skills/drama-asset-generation/SKILL.md` | 出角色 9:16 四视角竖图、场景资料图、道具双视角、特效参考图 |
+| drama-asset-generation | `skills/drama-asset-generation/SKILL.md` | 出角色 9:16 四视角竖图、场景资料图、道具按用途选面和背景、特效参考图 |
 | drama-asset-extraction | `skills/drama-asset-extraction/SKILL.md` | 抽资产、抽角色、抽场景、抽道具、资产描述 |
 | drama-voice-generation | `skills/drama-voice-generation/SKILL.md` | 角色样音、试听选声、换声确认、回填音色库、分镜绑定参考音频 |
 | drama-director-design | `skills/drama-director-design/SKILL.md` | 分镜设计稿、剧集分段、剧本转提示词、资产绑定、拆分镜、分镜脚本、视频提示词、逐镜自检 |
